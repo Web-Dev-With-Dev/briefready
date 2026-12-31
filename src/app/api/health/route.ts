@@ -1,29 +1,25 @@
 import { NextResponse } from "next/server";
+import { getCircuitSnapshot } from "@/lib/circuitBreaker";
+import { getProviderChain } from "@/lib/llm";
 
 export async function GET() {
-  const provider = (process.env.LLM_PROVIDER || "gemini").toLowerCase();
-  const configured = Boolean(process.env.LLM_API_KEY?.trim());
-  const defaultModel =
-    provider === "adaption"
-      ? "gemma-4-26b-a4b-it"
-      : provider === "groq"
-      ? "llama-3.3-70b-versatile"
-      : provider === "openai"
-      ? "gpt-4o-mini"
-      : "gemini-2.0-flash";
+  const chain = getProviderChain();
+  const primary = chain[0];
 
   return NextResponse.json({
     ok: true,
     service: "briefready",
-    configured,
-    provider,
-    model: process.env.LLM_MODEL || defaultModel,
+    configured: chain.length > 0,
+    provider: primary?.provider ?? "none",
+    model: primary?.model ?? "none",
+    failoverChain: chain.map((target) => target.id),
     rateLimitBackend:
       process.env.UPSTASH_REDIS_REST_URL?.trim() &&
       process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
         ? "upstash"
         : "memory",
     fallbackModeAvailable: true,
+    circuits: getCircuitSnapshot(),
     timestamp: new Date().toISOString(),
   });
 }

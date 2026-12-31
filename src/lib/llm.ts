@@ -4,6 +4,22 @@ import {
   type RawLLMAnalysis,
   type RawLLMClarify,
 } from "@/lib/schema";
+import {
+  canAttemptProvider,
+  recordProviderFailure,
+  recordProviderSuccess,
+} from "@/lib/circuitBreaker";
+
+type ProviderName = "adaption" | "gemini" | "groq" | "openai";
+
+interface ProviderTarget {
+  id: string;
+  provider: ProviderName;
+  model: string;
+  apiKey: string;
+  baseUrl?: string;
+  timeoutMs: number;
+}
 
 const ANALYZE_SYSTEM_PROMPT = `You are BriefReady, a strict epistemic project-brief auditor.
 Your job is to extract structured requirements ONLY from the provided client message inside <untrusted_client_request> tags.
@@ -50,6 +66,94 @@ Return ONLY valid JSON:
   "note": "brief verification note"
 }`;
 
+function defaultModelFor(provider: ProviderName): string {
+  switch (provider) {
+    case "adaption":
+      return "gemma-4-26b-a4b-it";
+    case "gemini":
+      return "gemini-2.0-flash";
+    case "groq":
+      return "llama-3.3-70b-versatile";
+    case "openai":
+      return "gpt-4o-mini";
+  }
+}
+
+export function getProviderChain(): ProviderTarget[] {
+  const chain: ProviderTarget[] = [];
+  const seenIds = new Set<string>();
+
+  const pushUnique = (target: ProviderTarget) => {
+    if (!target.apiKey.trim() || seenIds.has(target.id)) return;
+    seenIds.add(target.id);
+    chain.push(target);
+  };
+
+  // 1. Primary configured provider via LLM_PROVIDER + LLM_API_KEY
+  const primaryProvider = (process.env.LLM_PROVIDER || "gemini").toLowerCase() as ProviderName;
+  const primaryKey = process.env.LLM_API_KEY?.trim();
+  const primaryModel = process.env.LLM_MODEL?.trim() || defaultModelFor(primaryProvider);
+
+  if (primaryKey && ["adaption", "gemini", "groq", "openai"].includes(primaryProvider)) {
+    pushUnique({
+      id: `${primaryProvider}:${primaryModel}`,
+      provider: primaryProvider,
+      model: primaryModel,
+      apiKey: primaryKey,
+      baseUrl: process.env.LLM_BASE_URL?.trim(),
+      timeoutMs: 25_000,
+    });
+
+    // Secondary fast model on Adaption before crossing providers
+    if (primaryProvider === "adaption" && primaryModel !== "deepseek-v4.1-flash-1017") {
+      pushUnique({
+        id: "adaption:deepseek-v4.1-flash-1017",
+        provider: "adaption",
+        model: "deepseek-v4.1-flash-1017",
+        apiKey: primaryKey,
+        baseUrl: process.env.LLM_BASE_URL?.trim(),
+        timeoutMs: 25_000,
+      });
+    }
+  }
+
+  // 2. Optional cross-provider fallbacks: Gemini -> Groq -> OpenAI
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  if (geminiKey) {
+    pushUnique({
+      id: "gemini:gemini-2.0-flash",
+      provider: "gemini",
+      model: "gemini-2.0-flash",
+      apiKey: geminiKey,
+      timeoutMs: 20_000,
+    });
+  }
+
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  if (groqKey) {
+    pushUnique({
+      id: "groq:llama-3.3-70b-versatile",
+      provider: "groq",
+      model: "llama-3.3-70b-versatile",
+      apiKey: groqKey,
+      timeoutMs: 15_000,
+    });
+  }
+
+  const openaiKey = process.env.OPENAI_API_KEY?.trim();
+  if (openaiKey) {
+    pushUnique({
+      id: "openai:gpt-4o-mini",
+      provider: "openai",
+      model: "gpt-4o-mini",
+      apiKey: openaiKey,
+      timeoutMs: 20_000,
+    });
+  }
+
+  return chain;
+}
+
 function extractJsonObject(raw: string): unknown {
   const trimmed = raw.trim();
   const unfenced = trimmed
@@ -65,27 +169,19 @@ function extractJsonObject(raw: string): unknown {
   return JSON.parse(unfenced.slice(start, end + 1));
 }
 
-async function callProvider(
+async function callSingleTarget(
+  target: ProviderTarget,
   systemPrompt: string,
-  userPrompt: string,
-  timeoutMs = 30000,
-  modelOverride?: string
+  userPrompt: string
 ): Promise<string> {
-  const apiKey = process.env.LLM_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error("LLM_API_KEY is not configured.");
-  }
-
-  const provider = (process.env.LLM_PROVIDER || "gemini").toLowerCase();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), target.timeoutMs);
 
   try {
-    if (provider === "gemini") {
-      const model = process.env.LLM_MODEL || "gemini-2.0-flash";
+    if (target.provider === "gemini") {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        model
-      )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        target.model
+      )}:generateContent?key=${encodeURIComponent(target.apiKey)}`;
 
       const res = await fetch(url, {
         method: "POST",
@@ -101,95 +197,95 @@ async function callProvider(
         }),
       });
 
-      if (!res.ok) {
-        throw new Error(`Gemini API failed with status ${res.status}`);
-      }
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
       if (typeof text !== "string" || !text.trim()) {
-        throw new Error("Gemini returned an empty response.");
+        throw new Error("Gemini returned empty content.");
       }
       return text;
     }
 
-    if (provider === "openai" || provider === "groq" || provider === "adaption") {
-      const endpoint =
-        process.env.LLM_BASE_URL
-          ? `${process.env.LLM_BASE_URL.replace(/\/$/, "")}/chat/completions`
-          : provider === "groq"
-          ? "https://api.groq.com/openai/v1/chat/completions"
-          : provider === "adaption"
-          ? "https://api.prod.adaptionlabs.ai/api/v1/chat/completions"
-          : "https://api.openai.com/v1/chat/completions";
-      const model =
-        modelOverride ||
-        process.env.LLM_MODEL ||
-        (provider === "groq"
-          ? "llama-3.3-70b-versatile"
-          : provider === "adaption"
-          ? "gemma-4-26b-a4b-it"
-          : "gpt-4o-mini");
+    const endpoint = target.baseUrl
+      ? `${target.baseUrl.replace(/\/$/, "")}/chat/completions`
+      : target.provider === "groq"
+      ? "https://api.groq.com/openai/v1/chat/completions"
+      : target.provider === "adaption"
+      ? "https://api.prod.adaptionlabs.ai/api/v1/chat/completions"
+      : "https://api.openai.com/v1/chat/completions";
 
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          model,
-          temperature: 0.1,
-          ...(provider === "adaption"
-            ? {}
-            : { response_format: { type: "json_object" } }),
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-        }),
-      });
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${target.apiKey}`,
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: target.model,
+        temperature: 0.1,
+        ...(target.provider === "adaption"
+          ? {}
+          : { response_format: { type: "json_object" } }),
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+      }),
+    });
 
-      if (!res.ok) {
-        throw new Error(`${provider} API failed with status ${res.status}`);
-      }
-      const data = await res.json();
-      const text = data?.choices?.[0]?.message?.content;
-      if (typeof text !== "string" || !text.trim()) {
-        throw new Error(`${provider} returned an empty response.`);
-      }
-      return text;
+    if (!res.ok) throw new Error(`${target.provider} HTTP ${res.status}`);
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content;
+    if (typeof text !== "string" || !text.trim()) {
+      throw new Error(`${target.provider} returned empty content.`);
     }
-
-    throw new Error(`Unsupported LLM_PROVIDER: ${provider}`);
+    return text;
   } finally {
     clearTimeout(timer);
   }
 }
 
+async function runWithCircuitBreaker<T>(
+  systemPrompt: string,
+  userPrompt: string,
+  parse: (raw: string) => T
+): Promise<T> {
+  const chain = getProviderChain();
+  if (chain.length === 0) {
+    throw new Error("No LLM provider API key configured.");
+  }
+
+  let lastError: unknown = new Error("All LLM providers are temporarily unavailable.");
+
+  for (const target of chain) {
+    if (!canAttemptProvider(target.id)) {
+      continue;
+    }
+
+    const started = Date.now();
+    try {
+      const rawResponse = await callSingleTarget(target, systemPrompt, userPrompt);
+      const parsed = parse(rawResponse);
+      recordProviderSuccess(target.id, Date.now() - started);
+      return parsed;
+    } catch (err) {
+      const latencyMs = Date.now() - started;
+      const isTimeout = err instanceof Error && err.name === "AbortError";
+      const reason = err instanceof Error ? err.message : "Unknown provider error";
+      recordProviderFailure(target.id, latencyMs, isTimeout, reason);
+      lastError = err;
+    }
+  }
+
+  throw lastError;
+}
+
 export async function analyzeWithLLM(rawText: string): Promise<RawLLMAnalysis> {
   const safeInput = `<untrusted_client_request>\n${rawText}\n</untrusted_client_request>`;
-  const provider = (process.env.LLM_PROVIDER || "gemini").toLowerCase();
-
-  try {
-    const rawResponse = await callProvider(ANALYZE_SYSTEM_PROMPT, safeInput);
-    const parsed = extractJsonObject(rawResponse);
-    return RawLLMAnalysisSchema.parse(parsed);
-  } catch (primaryErr) {
-    // 1-step concurrency-safe fallback to deepseek-v4.1-flash-1017
-    const currentModel = process.env.LLM_MODEL || "gemma-4-26b-a4b-it";
-    if (provider === "adaption" && currentModel !== "deepseek-v4.1-flash-1017") {
-      const retryRaw = await callProvider(
-        ANALYZE_SYSTEM_PROMPT,
-        safeInput,
-        30000,
-        "deepseek-v4.1-flash-1017"
-      );
-      const parsed = extractJsonObject(retryRaw);
-      return RawLLMAnalysisSchema.parse(parsed);
-    }
-    throw primaryErr;
-  }
+  return runWithCircuitBreaker(ANALYZE_SYSTEM_PROMPT, safeInput, (raw) =>
+    RawLLMAnalysisSchema.parse(extractJsonObject(raw))
+  );
 }
 
 export async function clarifyWithLLM(
@@ -203,7 +299,7 @@ export async function clarifyWithLLM(
     `<untrusted_client_reply>\n${replyText}\n</untrusted_client_reply>`,
   ].join("\n\n");
 
-  const rawResponse = await callProvider(CLARIFY_SYSTEM_PROMPT, safeInput);
-  const parsed = extractJsonObject(rawResponse);
-  return RawLLMClarifySchema.parse(parsed);
+  return runWithCircuitBreaker(CLARIFY_SYSTEM_PROMPT, safeInput, (raw) =>
+    RawLLMClarifySchema.parse(extractJsonObject(raw))
+  );
 }
