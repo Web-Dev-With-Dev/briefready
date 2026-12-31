@@ -3,8 +3,26 @@ import { AnalyzeRequestSchema } from "@/lib/schema";
 import { analyzeWithLLM } from "@/lib/llm";
 import { verifyAndAssembleAnalysis } from "@/lib/verifier";
 import { buildFallbackAnalysis } from "@/lib/fallback";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+
+const ANALYZE_LIMIT = 10; // requests per minute per IP
+const WINDOW_MS = 60_000;
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const limit = checkRateLimit(`analyze:${ip}`, ANALYZE_LIMIT, WINDOW_MS);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      {
+        error: `Too many requests. Please wait ${limit.retryAfterSeconds}s and try again.`,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

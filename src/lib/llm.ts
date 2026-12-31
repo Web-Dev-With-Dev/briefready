@@ -68,7 +68,8 @@ function extractJsonObject(raw: string): unknown {
 async function callProvider(
   systemPrompt: string,
   userPrompt: string,
-  timeoutMs = 30000
+  timeoutMs = 30000,
+  modelOverride?: string
 ): Promise<string> {
   const apiKey = process.env.LLM_API_KEY?.trim();
   if (!apiKey) {
@@ -121,6 +122,7 @@ async function callProvider(
           ? "https://api.prod.adaptionlabs.ai/api/v1/chat/completions"
           : "https://api.openai.com/v1/chat/completions";
       const model =
+        modelOverride ||
         process.env.LLM_MODEL ||
         (provider === "groq"
           ? "llama-3.3-70b-versatile"
@@ -167,9 +169,27 @@ async function callProvider(
 
 export async function analyzeWithLLM(rawText: string): Promise<RawLLMAnalysis> {
   const safeInput = `<untrusted_client_request>\n${rawText}\n</untrusted_client_request>`;
-  const rawResponse = await callProvider(ANALYZE_SYSTEM_PROMPT, safeInput);
-  const parsed = extractJsonObject(rawResponse);
-  return RawLLMAnalysisSchema.parse(parsed);
+  const provider = (process.env.LLM_PROVIDER || "gemini").toLowerCase();
+
+  try {
+    const rawResponse = await callProvider(ANALYZE_SYSTEM_PROMPT, safeInput);
+    const parsed = extractJsonObject(rawResponse);
+    return RawLLMAnalysisSchema.parse(parsed);
+  } catch (primaryErr) {
+    // 1-step concurrency-safe fallback to deepseek-v4.1-flash-1017
+    const currentModel = process.env.LLM_MODEL || "gemma-4-26b-a4b-it";
+    if (provider === "adaption" && currentModel !== "deepseek-v4.1-flash-1017") {
+      const retryRaw = await callProvider(
+        ANALYZE_SYSTEM_PROMPT,
+        safeInput,
+        30000,
+        "deepseek-v4.1-flash-1017"
+      );
+      const parsed = extractJsonObject(retryRaw);
+      return RawLLMAnalysisSchema.parse(parsed);
+    }
+    throw primaryErr;
+  }
 }
 
 export async function clarifyWithLLM(

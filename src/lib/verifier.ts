@@ -241,6 +241,43 @@ function buildDeliverables(items: RequirementItem[]): DeliverableItem[] {
   return [...confirmed, ...missing];
 }
 
+const EXCLUSION_STOP_WORDS = new Set([
+  "and", "the", "for", "with", "from", "beyond", "after", "unless",
+  "explicitly", "quoted", "agreed", "separate", "ongoing", "paid",
+  "additional", "custom", "services", "setup", "fees",
+]);
+
+function deduplicateExclusions(entries: string[]): string[] {
+  const kept: string[] = [];
+  const keptTokenSets: Set<string>[] = [];
+
+  for (const raw of entries) {
+    const cleaned = raw.trim();
+    if (!cleaned) continue;
+    const tokens = new Set(
+      cleaned
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 4 && !EXCLUSION_STOP_WORDS.has(w))
+    );
+
+    const isDuplicate = keptTokenSets.some((existing) => {
+      let overlap = 0;
+      for (const t of tokens) if (existing.has(t)) overlap++;
+      const minSize = Math.min(tokens.size, existing.size);
+      return minSize > 0 && overlap / minSize >= 0.5;
+    });
+
+    if (!isDuplicate) {
+      kept.push(cleaned);
+      keptTokenSets.push(tokens);
+    }
+  }
+
+  return kept;
+}
+
 export function verifyAndAssembleAnalysis(
   rawText: string,
   llmOutput: RawLLMAnalysis,
@@ -383,10 +420,10 @@ export function verifyAndAssembleAnalysis(
   ];
 
   const smartExclusions = suggestExclusions(rawText, verifiedItems);
-  const exclusions =
-    llmOutput.exclusions.length > 0
-      ? [...new Set([...llmOutput.exclusions, ...smartExclusions])].slice(0, 7)
-      : smartExclusions;
+  const exclusions = deduplicateExclusions([
+    ...llmOutput.exclusions,
+    ...smartExclusions,
+  ]).slice(0, 7);
 
   const readiness = computeReadiness(verifiedItems);
   const validationSummary: ValidationSummary = {

@@ -3,9 +3,27 @@ import { ClarifyRequestSchema } from "@/lib/schema";
 import { clarifyWithLLM } from "@/lib/llm";
 import { findExactOrNormalizedSpan, isHedgedOrNegated } from "@/lib/verifier";
 import { buildFallbackClarify } from "@/lib/fallback";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import type { ClarifyResponseBody } from "@/types/brief";
 
+const CLARIFY_LIMIT = 15; // requests per minute per IP
+const WINDOW_MS = 60_000;
+
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const limit = checkRateLimit(`clarify:${ip}`, CLARIFY_LIMIT, WINDOW_MS);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      {
+        error: `Too many clarification checks. Please wait ${limit.retryAfterSeconds}s and try again.`,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
