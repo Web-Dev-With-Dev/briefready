@@ -11,6 +11,7 @@ import {
   Copy,
   MessageSquareQuote,
   Plus,
+  Printer,
   Trash2,
   UserCheck,
 } from "lucide-react";
@@ -32,6 +33,7 @@ export interface BriefEditorProps {
   onRemoveDeliverable: (id: string) => void;
   onCopyBrief: () => void;
   onCopyChecklist: () => void;
+  onPrintBrief?: () => void;
 }
 
 const SOURCE_META: Record<
@@ -76,6 +78,7 @@ export default function BriefEditor({
   onRemoveDeliverable,
   onCopyBrief,
   onCopyChecklist,
+  onPrintBrief,
 }: BriefEditorProps) {
   const [newDeliverable, setNewDeliverable] = useState("");
   const [deliverableError, setDeliverableError] = useState<string | null>(null);
@@ -146,23 +149,35 @@ export default function BriefEditor({
               Unstated items stay marked as To be confirmed until resolved.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleCopyBrief}
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-          >
-            {copiedBrief ? (
-              <>
-                <Check className="h-4 w-4" aria-hidden="true" />
-                Copied Markdown
-              </>
-            ) : (
-              <>
-                <Copy className="h-4 w-4" aria-hidden="true" />
-                Copy Brief (Markdown)
-              </>
+          <div className="flex flex-wrap items-center gap-2">
+            {onPrintBrief && (
+              <button
+                type="button"
+                onClick={onPrintBrief}
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <Printer className="h-4 w-4 text-slate-600" aria-hidden="true" />
+                Print / Save PDF
+              </button>
             )}
-          </button>
+            <button
+              type="button"
+              onClick={handleCopyBrief}
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            >
+              {copiedBrief ? (
+                <>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  Copied Markdown
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                  Copy Brief (Markdown)
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <div className="divide-y divide-slate-200">

@@ -8,6 +8,7 @@ import {
 import AuditPanel from "@/components/AuditPanel";
 import BriefEditor from "@/components/BriefEditor";
 import InputView from "@/components/InputView";
+import PrintableBrief from "@/components/PrintableBrief";
 import QuestionComposer from "@/components/QuestionComposer";
 import ReadinessCard from "@/components/ReadinessCard";
 import SourcePane from "@/components/SourcePane";
@@ -280,6 +281,7 @@ export default function Home() {
       <div role="status" className="pointer-events-none fixed inset-x-3 bottom-6 z-50 mx-auto w-fit">
         {toast && <p className="rounded-xl bg-slate-900 px-5 py-3 text-center text-sm text-white shadow-lg">{toast}</p>}
       </div>
+      {draft && <PrintableBrief analysis={draft.analysis} />}
     </>
   );
 }
@@ -439,7 +441,8 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
               ...data, deliverables: data.deliverables.filter((item) => item.id !== id),
             }))}
             onCopyBrief={() => void copy(formatBriefMarkdown(analysis), "Brief")}
-            onCopyChecklist={() => void copy(formatChecklistText(deliverables), "Checklist")} />
+            onCopyChecklist={() => void copy(formatChecklistText(deliverables), "Checklist")}
+            onPrintBrief={() => window.print()} />
         </div>
         <div role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden={tab !== 2}>
           <QuestionComposer questions={questions} clarifications={clarifications} tone={tone}
