@@ -12,6 +12,7 @@ import PrintableBrief from "@/components/PrintableBrief";
 import QuestionComposer from "@/components/QuestionComposer";
 import ReadinessCard from "@/components/ReadinessCard";
 import SourcePane from "@/components/SourcePane";
+import TurnstileWidget from "@/components/TurnstileWidget";
 import { SAMPLE_REQUESTS } from "@/data/samples";
 import { formatBriefMarkdown, formatChecklistText, formatClientQuestions } from "@/lib/exporter";
 import { computeReadiness } from "@/lib/readiness";
@@ -30,7 +31,10 @@ const tabs = [
 
 type Draft = { analysis: BriefAnalysis; tone: MessageTone };
 
-async function post<T>(url: string, body: { text: string } | ClarifyRequestBody): Promise<T> {
+async function post<T>(
+  url: string,
+  body: { text: string; turnstileToken?: string | null } | ClarifyRequestBody
+): Promise<T> {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -148,6 +152,8 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const clearDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -208,12 +214,16 @@ export default function Home() {
     setError(null);
     setLoading(true);
     try {
-      const data = await post<BriefAnalysis>("/api/analyze", { text });
+      const data = await post<BriefAnalysis>("/api/analyze", {
+        text,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
       setDraft({ analysis: prepareAnalysis(data, text), tone: "FRIENDLY" });
       window.scrollTo(0, 0);
     } catch (err) {
       setError(err instanceof Error && err.name === "Error"
         ? err.message : "Couldn’t analyze the request. Check your connection and try again.");
+      setTurnstileReset((n) => n + 1);
     } finally {
       setLoading(false);
     }
@@ -259,7 +269,10 @@ export default function Home() {
             ? { ...current, analysis: fn(current.analysis) } : current)}
           setTone={(tone) => setDraft((current) => current && { ...current, tone })} />
       ) : (
-        <InputView initialText="" samples={SAMPLE_REQUESTS} isLoading={loading} error={error} onSubmit={analyze} />
+        <>
+          <InputView initialText="" samples={SAMPLE_REQUESTS} isLoading={loading} error={error} onSubmit={analyze} />
+          <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
+        </>
       )}
 
       <dialog ref={clearDialog} aria-labelledby="clear-title">
