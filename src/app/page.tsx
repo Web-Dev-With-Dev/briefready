@@ -269,10 +269,16 @@ export default function Home() {
             ? { ...current, analysis: fn(current.analysis) } : current)}
           setTone={(tone) => setDraft((current) => current && { ...current, tone })} />
       ) : (
-        <>
-          <InputView initialText="" samples={SAMPLE_REQUESTS} isLoading={loading} error={error} onSubmit={analyze} />
-          <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
-        </>
+        <InputView
+          initialText=""
+          samples={SAMPLE_REQUESTS}
+          isLoading={loading}
+          error={error}
+          onSubmit={analyze}
+          turnstileSlot={
+            <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
+          }
+        />
       )}
 
       <dialog ref={clearDialog} aria-labelledby="clear-title">

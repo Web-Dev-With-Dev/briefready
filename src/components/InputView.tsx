@@ -5,6 +5,7 @@ import {
   ArrowRight, BriefcaseBusiness, CircleAlert, ClipboardPaste, Croissant,
   GraduationCap, LoaderCircle, LockKeyhole, MessageSquareText, X,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import type { SampleRequest } from "@/types/brief";
 
 export interface InputViewProps {
@@ -13,6 +14,7 @@ export interface InputViewProps {
   isLoading: boolean;
   error: string | null;
   onSubmit: (text: string) => void;
+  turnstileSlot?: ReactNode;
 }
 
 const sampleIcons = [Croissant, GraduationCap, BriefcaseBusiness];
@@ -40,7 +42,7 @@ function RequestIllustration() {
   );
 }
 
-export default function InputView({ initialText, samples, isLoading, error, onSubmit }: InputViewProps) {
+export default function InputView({ initialText, samples, isLoading, error, onSubmit, turnstileSlot }: InputViewProps) {
   const [text, setText] = useState(initialText);
   const [feedback, setFeedback] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -126,11 +128,14 @@ export default function InputView({ initialText, samples, isLoading, error, onSu
               <span aria-hidden="true" className="text-slate-300">·</span>
               <span className={tooLong ? "text-red-600" : ""}>{text.length.toLocaleString("en-US")} / 5,000 characters</span>
             </p>
-            <button type="submit" disabled={isLoading || tooLong}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-70 sm:w-auto">
-              {isLoading ? <>Analyzing… <LoaderCircle aria-hidden="true" size={18} className="animate-spin" /></>
-                : <>Analyze request <ArrowRight aria-hidden="true" size={18} /></>}
-            </button>
+            <div className="flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto">
+              {turnstileSlot}
+              <button type="submit" disabled={isLoading || tooLong}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-70 sm:w-auto">
+                {isLoading ? <>Analyzing… <LoaderCircle aria-hidden="true" size={18} className="animate-spin" /></>
+                  : <>Analyze request <ArrowRight aria-hidden="true" size={18} /></>}
+              </button>
+            </div>
           </div>
         </div>
         {isLoading ? (
