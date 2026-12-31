@@ -18,6 +18,7 @@ export async function GET() {
       process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
         ? "upstash"
         : "memory",
+    turnstileEnabled: Boolean(process.env.TURNSTILE_SECRET_KEY?.trim()),
     fallbackModeAvailable: true,
     circuits: getCircuitSnapshot(),
     timestamp: new Date().toISOString(),

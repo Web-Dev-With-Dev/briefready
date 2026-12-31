@@ -10,6 +10,7 @@ import {
   setCachedAnalysis,
 } from "@/lib/cache";
 import { emitTelemetry } from "@/lib/observability";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 const ANALYZE_LIMIT = 10; // requests per minute per IP
 const WINDOW_MS = 60_000;
@@ -37,6 +38,23 @@ export async function POST(request: Request) {
       { error: "Invalid JSON request body." },
       { status: 400 }
     );
+  }
+
+  // Optional Cloudflare Turnstile verification (active when TURNSTILE_SECRET_KEY is set)
+  const turnstileToken =
+    typeof body === "object" && body !== null && "turnstileToken" in body
+      ? (body as { turnstileToken?: unknown }).turnstileToken
+      : undefined;
+  const botCheck = await verifyTurnstile(request, turnstileToken, ip);
+  if (!botCheck.ok) {
+    emitTelemetry({
+      event: "turnstile_rejected",
+      level: "warn",
+      route: "/api/analyze",
+      statusCode: 403,
+      reason: botCheck.error,
+    });
+    return NextResponse.json({ error: botCheck.error }, { status: 403 });
   }
 
   const parsed = AnalyzeRequestSchema.safeParse(body);
