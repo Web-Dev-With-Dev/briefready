@@ -211,31 +211,31 @@ export default function PrintableBrief({ analysis }: PrintableBriefProps) {
       </section>
 
       {/* Section 2: Confirmed Requirements & Verbatim Source Quotes */}
-      <section className="mt-2.5 break-inside-avoid">
-        <h2 className="mb-1 border-b border-neutral-800 pb-0.5 text-[8.5px] font-bold uppercase tracking-wider text-neutral-950">
+      <section className="mt-2">
+        <h2 className="mb-1 border-b border-neutral-800 pb-0.5 text-[8.2px] font-bold uppercase tracking-wider text-neutral-950">
           2. Confirmed Requirements &amp; Source Evidence
         </h2>
         {confirmedItems.length === 0 ? (
-          <p className="py-1 text-[8px] italic text-neutral-500">
+          <p className="py-0.5 text-[7.8px] italic text-neutral-500">
             No requirements are currently confirmed. Clarify open questions below before starting work.
           </p>
         ) : (
-          <table className="w-full border-collapse text-[7.8px] leading-tight">
+          <table className="w-full border-collapse text-[7.5px] leading-tight">
             <thead>
-              <tr className="border-b border-neutral-400 bg-neutral-100 text-left text-[7.3px] uppercase tracking-wider text-neutral-700">
-                <th className="w-[26%] px-2 py-1 font-semibold">Requirement</th>
-                <th className="w-[38%] px-2 py-1 font-semibold">Description</th>
-                <th className="w-[36%] px-2 py-1 font-semibold">Verbatim Quote</th>
+              <tr className="border-b border-neutral-400 bg-neutral-100 text-left text-[7px] uppercase tracking-wider text-neutral-700">
+                <th className="w-[26%] px-2 py-0.5 font-semibold">Requirement</th>
+                <th className="w-[38%] px-2 py-0.5 font-semibold">Description</th>
+                <th className="w-[36%] px-2 py-0.5 font-semibold">Verbatim Quote</th>
               </tr>
             </thead>
             <tbody>
               {confirmedItems.map((item) => (
                 <tr key={item.id} className="border-b border-neutral-200 align-top">
-                  <td className="px-2 py-[3px] font-semibold text-neutral-900">
+                  <td className="px-2 py-[2px] font-semibold text-neutral-900">
                     {item.title}
                   </td>
-                  <td className="px-2 py-[3px] text-neutral-700">{item.detail}</td>
-                  <td className="px-2 py-[3px] italic text-neutral-600">
+                  <td className="px-2 py-[2px] text-neutral-700">{item.detail}</td>
+                  <td className="px-2 py-[2px] italic text-neutral-600">
                     {item.exactQuote ? `“${item.exactQuote}”` : "—"}
                   </td>
                 </tr>
@@ -247,26 +247,26 @@ export default function PrintableBrief({ analysis }: PrintableBriefProps) {
 
       {/* Section 3: Unclear Wording & Flagged Scope Risks */}
       {unclearItems.length > 0 && (
-        <section className="mt-2.5 break-inside-avoid">
-          <h2 className="mb-1 border-b border-neutral-800 pb-0.5 text-[8.5px] font-bold uppercase tracking-wider text-neutral-950">
+        <section className="mt-2">
+          <h2 className="mb-1 border-b border-neutral-800 pb-0.5 text-[8.2px] font-bold uppercase tracking-wider text-neutral-950">
             3. Unclear Wording &amp; Flagged Risks
           </h2>
-          <table className="w-full border-collapse text-[7.8px] leading-tight">
+          <table className="w-full border-collapse text-[7.4px] leading-tight">
             <thead>
-              <tr className="border-b border-neutral-400 bg-neutral-100 text-left text-[7.3px] uppercase tracking-wider text-neutral-700">
-                <th className="w-[26%] px-2 py-1 font-semibold">Item</th>
-                <th className="w-[44%] px-2 py-1 font-semibold">Note / Scope Risk</th>
-                <th className="w-[30%] px-2 py-1 font-semibold">Quoted Phrase</th>
+              <tr className="border-b border-neutral-400 bg-neutral-100 text-left text-[7px] uppercase tracking-wider text-neutral-700">
+                <th className="w-[26%] px-2 py-0.5 font-semibold">Item</th>
+                <th className="w-[44%] px-2 py-0.5 font-semibold">Note / Scope Risk</th>
+                <th className="w-[30%] px-2 py-0.5 font-semibold">Quoted Phrase</th>
               </tr>
             </thead>
             <tbody>
               {unclearItems.map((item) => (
                 <tr key={item.id} className="border-b border-neutral-200 align-top">
-                  <td className="px-2 py-[3px] font-semibold text-neutral-900">
+                  <td className="px-2 py-[2px] font-semibold text-neutral-900">
                     {item.title}
                   </td>
-                  <td className="px-2 py-[3px] text-neutral-700">{item.detail}</td>
-                  <td className="px-2 py-[3px] italic text-neutral-600">
+                  <td className="px-2 py-[2px] text-neutral-700">{item.detail}</td>
+                  <td className="px-2 py-[2px] italic text-neutral-600">
                     {item.exactQuote ? `“${item.exactQuote}”` : "—"}
                   </td>
                 </tr>
@@ -390,7 +390,7 @@ export default function PrintableBrief({ analysis }: PrintableBriefProps) {
       )}
 
       {/* Official Approval / Sign-off Block + Stamp + SHA-256 Integrity Digest */}
-      <footer className="mt-auto break-inside-avoid pt-4">
+      <footer className="mt-auto break-inside-avoid pt-2">
         <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-5 text-[7.4px] text-neutral-600">
           <div>
             <div className="mb-2 h-6 border-b border-neutral-500" />
