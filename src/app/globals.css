@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply min-h-screen bg-slate-50 text-slate-900 antialiased;
+    padding-bottom: env(safe-area-inset-bottom);
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-blue-600;
+  }
+
+  button, select, input[type="checkbox"] {
+    @apply cursor-pointer accent-blue-600 transition-colors;
+    touch-action: manipulation;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed;
+  }
+
+  dialog {
+    @apply m-auto w-[min(28rem,92vw)] rounded-xl border border-slate-200 p-6 text-slate-900 shadow-xl;
+  }
+
+  dialog::backdrop {
+    @apply bg-slate-900/40 backdrop-blur-sm;
+  }
+}
+
+.landing::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 31rem;
+  z-index: -1;
+  background: radial-gradient(#cbd9ed 0.9px, transparent 1px) center top / 20px 20px;
+  mask-image: linear-gradient(to bottom, #0009, transparent);
+}
+
+.request-card {
+  box-shadow: 0 12px 38px -14px rgb(15 23 42 / 14%), 0 2px 5px rgb(15 23 42 / 3%);
+}
+
+.workspace {
+  overflow-wrap: anywhere;
+}
+
+/* Allow the shared readiness counts to stack inside compact panels. */
+@media (max-width: 480px) {
+  .workspace [aria-label="Scope readiness and verification summary"] .grid-cols-3 > div {
+    @apply flex-col justify-center gap-1 px-0 py-2;
+  }
+  .workspace [aria-label="Scope readiness and verification summary"] .grid-cols-3 svg {
+    @apply hidden;
+  }
+}
+
+@media (max-width: 767px) {
+  .workspace :is(input[type="text"], textarea, select) {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Keep keyboard focus clear of the pinned workspace tabs. */
+.workspace [role="tabpanel"] :focus {
+  scroll-margin-top: 5rem;
+}
