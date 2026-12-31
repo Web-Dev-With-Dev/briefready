@@ -49,7 +49,7 @@ Most existing tools optimize for **generating polished text fast** rather than *
 3. **Review Side-by-Side:** Original message stays pinned on the left with non-overlapping color-coded highlights (`Confirmed` green, `Unclear` amber). Click any card to highlight its exact source phrase.
 4. **Inspect Readiness & Audit:** Check the **Scope Readiness Score** (`LOW / MEDIUM / HIGH`), live **Validation Summary** counts, filterable 3-state cards, inline status overrides, and suggested **Out-of-Scope exclusions**.
 5. **Edit Brief & Clarify Client Replies:** Edit inline brief fields (unresolved fields stay **`To be confirmed`**), mark items `USER_RESOLVED`, manage the deliverables checklist, and paste client replies via **`POST /api/clarify`** to verify follow-up quotes without mutating the original message.
-6. **Copy & Send:** Export Markdown brief, deliverables checklist, or prioritised client questions in **Friendly (WhatsApp/DM)** or **Formal (Email)** tone.
+6. **Copy, Send or Print Official Brief:** Export Markdown brief, deliverables checklist, or prioritised client questions in **Friendly (WhatsApp/DM)** or **Formal (Email)** tone — or click **Print / Save PDF** for an official 1-page monochrome scope brief complete with a round verification stamp, client sign-off lines, and a live Web Crypto **SHA-256 Document Integrity Digest**.
 
 ---
 
@@ -133,37 +133,43 @@ sequenceDiagram
 
 ### API Endpoint Reference
 
-| Endpoint | Request Body (Zod-Validated) | Success (`200`) | Error / Fallback |
-|---|---|---|---|
-| `POST /api/analyze` | `{ text: string }` (`10–5,000` chars) | `BriefAnalysis` JSON (`items`, `questions`, `briefFields`, `deliverables`, `exclusions`, `readiness`, `validationSummary`, `mode`) | `400 { error }` on invalid input; safe `200` with `mode: "FALLBACK_RULES"` if LLM unavailable |
-| `POST /api/clarify` | `{ questionId, questionText, replyText, originalText }` (`replyText` `3–2,000` chars) | `ClarifyResponseBody` (`verifiedQuoteInReply`, `resolvedValue`, `confidence`, `note`, `mode`) | `400 { error }` on invalid input; safe `200` with `mode: "FALLBACK_RULES"` if LLM unavailable |
+| Endpoint | Request Body (Zod-Validated) | Rate Limit | Success (`200`) | Error / Fallback |
+|---|---|---|---|---|
+| `POST /api/analyze` | `{ text: string }` (`10–5,000` chars) | `10 req / min / IP` | `BriefAnalysis` JSON (`items`, `questions`, `briefFields`, `deliverables`, `exclusions`, `readiness`, `validationSummary`, `mode`) | `400` invalid input; `429` + `Retry-After`; safe `200` with `mode: "FALLBACK_RULES"` if LLM unavailable |
+| `POST /api/clarify` | `{ questionId, questionText, replyText, originalText }` (`replyText` `3–2,000` chars) | `15 req / min / IP` | `ClarifyResponseBody` (`verifiedQuoteInReply`, `resolvedValue`, `confidence`, `note`, `mode`) | `400` invalid input; `429` + `Retry-After`; safe `200` with `mode: "FALLBACK_RULES"` if LLM unavailable |
+| `GET /api/health` | — | — | `{ ok: true, service, configured, provider, model, fallbackModeAvailable, timestamp }` | Never exposes API keys or secrets |
 
 ### Repository Structure
 
 ```text
 briefready/
+├── public/
+│   └── logo.png                       # Official BriefReady brand wordmark
 ├── src/
 │   ├── app/
 │   │   ├── api/
-│   │   │   ├── analyze/route.ts       # Stateless request analyzer + fallback
-│   │   │   └── clarify/route.ts       # Stateless client-reply verifier
-│   │   ├── globals.css
-│   │   ├── layout.tsx
+│   │   │   ├── analyze/route.ts       # Stateless analyzer + rate limit + fallback
+│   │   │   ├── clarify/route.ts       # Stateless client-reply verifier + rate limit
+│   │   │   └── health/route.ts        # Deployment health check (no secrets)
+│   │   ├── globals.css                # Tailwind + @media print 1-page official layout
+│   │   ├── layout.tsx                 # Metadata & favicon
 │   │   └── page.tsx                   # Split-screen workspace + opt-in storage
 │   ├── components/
 │   │   ├── InputView.tsx              # Paste textarea + 3 one-click samples
 │   │   ├── SourcePane.tsx             # Pinned source + click-to-cite highlights
 │   │   ├── ReadinessCard.tsx          # Score %, level & ValidationSummary bar
 │   │   ├── AuditPanel.tsx             # 3-state cards, overrides & exclusions
-│   │   ├── BriefEditor.tsx            # Inline TBC editor & deliverables checklist
+│   │   ├── BriefEditor.tsx            # Inline TBC editor, Print PDF & checklist
+│   │   ├── PrintableBrief.tsx         # Official 1-page PDF + stamp + SHA-256 digest
 │   │   └── QuestionComposer.tsx       # Tone toggle, copy & Add Client Reply drawer
 │   ├── data/
 │   │   ├── mockAnalysis.ts            # Shared mock contract for parallel dev
 │   │   └── samples.ts                 # 3 built-in client request samples
 │   ├── lib/
 │   │   ├── schema.ts                  # Zod request & LLM output schemas
-│   │   ├── llm.ts                     # Swappable Gemini/OpenAI/Groq adapter
-│   │   ├── verifier.ts                # Quote, span, hedge & contradiction engine
+│   │   ├── rateLimit.ts               # Sliding-window per-IP rate limiter
+│   │   ├── llm.ts                     # Swappable Adaption/Gemini/OpenAI/Groq adapter + retry
+│   │   ├── verifier.ts                # Quote, span, hedge, contradiction & dedupe engine
 │   │   ├── fallback.ts                # Deterministic offline rule-only analyzer
 │   │   ├── lexicon.ts                 # Vague-term radar rules
 │   │   ├── readiness.ts               # Readiness scoring & exclusions logic
@@ -214,8 +220,9 @@ All results below are directly observed from running the commands on `main`:
 
 ```bash
 npm run lint    # tsc --noEmit -> 0 errors
-npm test        # vitest run   -> 12/12 passed (1 test file, 10ms)
+npm test        # vitest run   -> 12/12 passed (1 test file, 12ms)
 npm run eval    # tsx scripts/eval.ts (n=10 deterministic benchmark cases)
+npm run build   # next build   -> Compiled cleanly (/, /api/analyze, /api/clarify, /api/health)
 ```
 
 **Observed `npm run eval` Output (`n=10`):**
@@ -231,7 +238,9 @@ npm run eval    # tsx scripts/eval.ts (n=10 deterministic benchmark cases)
 - **Framework:** Next.js 15 (App Router), React 19, TypeScript (strict mode)
 - **Styling & Icons:** Tailwind CSS v3, `lucide-react`
 - **Validation:** Zod v3
-- **AI Adapter:** Swappable server-side `fetch` adapter (`gemini` / `openai` / `groq`) with strict JSON mode & timeout
+- **AI Adapter:** Swappable server-side `fetch` adapter supporting **Adaption AI** (default `gemma-4-26b-a4b-it` with 1-step `deepseek-v4.1-flash-1017` retry fallback), plus `gemini`, `openai`, and `groq`
+- **Resilience & Safety:** In-memory sliding-window per-IP rate limiting (`10/min` analyze, `15/min` clarify) + `GET /api/health`
+- **PDF Export:** Zero-library `@media print` official 1-page scope brief (`PrintableBrief.tsx`) with round blue verification stamp & Web Crypto **SHA-256 Document Integrity Digest**
 - **Testing & Eval:** Vitest v2, `tsx` evaluation script
 - **Deployment:** Vercel
 
@@ -264,9 +273,10 @@ Open `http://localhost:3000`.
 ### Optional Environment Variables (`.env.local` — never commit secrets)
 
 ```env
-LLM_PROVIDER=gemini          # gemini | openai | groq
-LLM_API_KEY=your_api_key     # server-only; never exposed to client
-# LLM_MODEL=gemini-2.0-flash # optional override
+LLM_PROVIDER=adaption          # adaption | gemini | openai | groq
+LLM_API_KEY=your_api_key       # server-only; never exposed to client
+LLM_MODEL=gemma-4-26b-a4b-it   # optional override
+# LLM_BASE_URL=https://api.prod.adaptionlabs.ai/api/v1
 ```
 
 > If `LLM_API_KEY` is omitted or the API times out/errors, BriefReady automatically switches to clearly labeled **Offline Rule-Only Fallback Mode** so every screen remains fully usable.
