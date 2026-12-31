@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.png" alt="BriefReady Logo" width="320" />
+</p>
+
 # BriefReady — Quote-Verified Project Brief Review
 
 > **Turn vague chat & email project requests into evidence-grounded, editable project briefs — without ever silently inventing a requirement.**

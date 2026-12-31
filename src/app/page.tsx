@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  CircleHelp, ClipboardCheck, FileCheck2, FilePenLine, MessagesSquare,
+  CircleHelp, ClipboardCheck, FilePenLine, MessagesSquare,
   Trash2, X,
 } from "lucide-react";
 import AuditPanel from "@/components/AuditPanel";
@@ -222,12 +222,17 @@ export default function Home() {
     <>
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex min-h-[72px] max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-8">
-          <div className="flex items-center gap-2.5 text-xl sm:text-[22px] font-bold tracking-[-0.045em]">
-            <span className="grid size-9 place-items-center rounded-[10px] bg-blue-600 text-white shadow-sm">
-              <FileCheck2 aria-hidden="true" size={23} />
-            </span>
-            BriefReady
-          </div>
+          <a
+            href="/"
+            aria-label="BriefReady home"
+            className="flex items-center"
+          >
+            <img
+              src="/logo.png"
+              alt="BriefReady"
+              className="h-9 w-auto object-contain sm:h-10"
+            />
+          </a>
           {draft ? (
             <div className="contents text-sm font-medium text-slate-600 sm:flex sm:items-center sm:gap-5">
               <button role="switch" aria-checked={keep} onClick={() => keep ? forgetDraft() : setKeep(true)}

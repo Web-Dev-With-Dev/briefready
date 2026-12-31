@@ -5,6 +5,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "BriefReady — Project brief builder",
   description: "Review a client request against its original wording, edit the project brief, and copy the questions you still need answered.",
+  icons: {
+    icon: "/logo.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
