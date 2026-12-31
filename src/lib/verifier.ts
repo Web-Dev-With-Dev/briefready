@@ -5,10 +5,14 @@ import type {
   DeliverableItem,
   ItemCategory,
   RequirementItem,
-  ScopeReadiness,
   ValidationSummary,
 } from "@/types/brief";
 import type { RawLLMAnalysis } from "@/lib/schema";
+import { detectVagueTerms } from "@/lib/lexicon";
+import { computeReadiness, suggestExclusions } from "@/lib/readiness";
+
+export { detectVagueTerms as scanDefaultVagueTerms } from "@/lib/lexicon";
+export { computeReadiness as computeDefaultReadiness } from "@/lib/readiness";
 
 /**
  * Normalizes whitespace for flexible matching while mapping indices back
@@ -110,102 +114,6 @@ export function isHedgedOrNegated(text: string): boolean {
   return HEDGED_OR_NEGATED_PATTERNS.some((re) => re.test(text));
 }
 
-// Default vague-term rules (can be swapped with Jigar's src/lib/lexicon.ts on merge)
-const DEFAULT_VAGUE_TERMS: Array<{
-  pattern: RegExp;
-  label: string;
-  category: ItemCategory;
-  detail: string;
-}> = [
-  {
-    pattern: /\bmodern\b/gi,
-    label: 'Vague style: "modern"',
-    category: "DESIGN",
-    detail: '"modern" is subjective — ask for 1–2 visual reference links.',
-  },
-  {
-    pattern: /\bsimple\b/gi,
-    label: 'Vague scope: "simple"',
-    category: "DESIGN",
-    detail: '"simple" does not specify page count, features, or animations.',
-  },
-  {
-    pattern: /\bclean\b/gi,
-    label: 'Vague style: "clean"',
-    category: "DESIGN",
-    detail: '"clean" is open to interpretation without layout references.',
-  },
-  {
-    pattern: /\bsleek\b/gi,
-    label: 'Vague style: "sleek"',
-    category: "DESIGN",
-    detail: '"sleek" does not define concrete visual guidelines.',
-  },
-  {
-    pattern: /\b(asap|urgent|urgently|quickly|quick)\b/gi,
-    label: "Undefined urgency",
-    category: "TIMELINE",
-    detail: "Relative urgency has no exact calendar launch date.",
-  },
-  {
-    pattern: /\b(soon|later|eventually)\b/gi,
-    label: "Unscheduled timing",
-    category: "TIMELINE",
-    detail: "No concrete date is set for delivery or asset handoff.",
-  },
-  {
-    pattern: /\b(affordable|cheap|reasonable budget|low cost)\b/gi,
-    label: "Undefined budget phrasing",
-    category: "BUDGET",
-    detail: "Subjective budget wording gives no numerical range or ceiling.",
-  },
-  {
-    pattern: /\b(user[- ]friendly|intuitive|professional|premium)\b/gi,
-    label: "Subjective quality term",
-    category: "DESIGN",
-    detail: "Quality adjectives cannot be measured without acceptance criteria.",
-  },
-  {
-    pattern: /\blike (uber|airbnb|amazon|instagram|spotify|netflix)\b/gi,
-    label: "Unscoped product comparison",
-    category: "FEATURE",
-    detail: "Comparing to a major platform hides dozens of unspoken features.",
-  },
-];
-
-export function scanDefaultVagueTerms(rawText: string): RequirementItem[] {
-  const results: RequirementItem[] = [];
-  const seenSpans = new Set<string>();
-  let idx = 1;
-
-  for (const rule of DEFAULT_VAGUE_TERMS) {
-    rule.pattern.lastIndex = 0;
-    let match: RegExpExecArray | null;
-    while ((match = rule.pattern.exec(rawText)) !== null) {
-      const start = match.index;
-      const end = start + match[0].length;
-      const key = `${start}:${end}`;
-      if (seenSpans.has(key)) continue;
-      seenSpans.add(key);
-
-      results.push({
-        id: `lex-${idx++}`,
-        category: rule.category,
-        title: `${rule.label}`,
-        detail: rule.detail,
-        status: "UNCLEAR",
-        exactQuote: rawText.slice(start, end),
-        startIndex: start,
-        endIndex: end,
-        verification: "LEXICON_RULE",
-        linkedQuestionId: null,
-      });
-    }
-  }
-
-  return results;
-}
-
 export function detectBasicContradictions(rawText: string): Array<{
   category: ItemCategory;
   title: string;
@@ -252,31 +160,6 @@ export function detectBasicContradictions(rawText: string): Array<{
   }
 
   return contradictions;
-}
-
-export function computeDefaultReadiness(items: RequirementItem[]): ScopeReadiness {
-  const confirmedCount = items.filter((i) => i.status === "CONFIRMED").length;
-  const unclearCount = items.filter((i) => i.status === "UNCLEAR").length;
-  const missingCount = items.filter((i) => i.status === "MISSING").length;
-
-  const total = confirmedCount + unclearCount + missingCount;
-  const rawScore =
-    total === 0
-      ? 0
-      : Math.round(((confirmedCount * 1.0 + unclearCount * 0.25) / total) * 100);
-  const score = Math.max(0, Math.min(100, rawScore));
-
-  let level: ScopeReadiness["level"] = "LOW";
-  let summary = "Ask client before quoting — critical details remain open.";
-  if (score >= 70 && missingCount <= 1) {
-    level = "HIGH";
-    summary = "Mostly clear — double-check remaining open points before kickoff.";
-  } else if (score >= 40) {
-    level = "MEDIUM";
-    summary = "Partially clear — clarify flagged items to prevent scope creep.";
-  }
-
-  return { score, level, summary, confirmedCount, unclearCount, missingCount };
 }
 
 function buildBriefFieldsFromConfirmed(items: RequirementItem[]): BriefField[] {
@@ -438,8 +321,8 @@ export function verifyAndAssembleAnalysis(
     };
   });
 
-  // Merge deterministic vague-term lexicon detections (avoid duplicate spans)
-  const lexiconItems = scanDefaultVagueTerms(rawText);
+  // Merge Jigar's deterministic vague-term lexicon detections (avoid duplicate spans)
+  const lexiconItems = detectVagueTerms(rawText);
   const existingKeys = new Set(
     verifiedItems
       .filter((i) => i.startIndex !== null && i.endIndex !== null)
@@ -499,16 +382,13 @@ export function verifyAndAssembleAnalysis(
     })),
   ];
 
-  const defaultExclusions = [
-    "Copywriting and content creation (unless confirmed)",
-    "Domain purchase and ongoing hosting fees",
-    "Extra revision rounds beyond agreed cap",
-    "Stock photo licensing and custom brand assets",
-  ];
+  const smartExclusions = suggestExclusions(rawText, verifiedItems);
   const exclusions =
-    llmOutput.exclusions.length > 0 ? llmOutput.exclusions : defaultExclusions;
+    llmOutput.exclusions.length > 0
+      ? [...new Set([...llmOutput.exclusions, ...smartExclusions])].slice(0, 7)
+      : smartExclusions;
 
-  const readiness = computeDefaultReadiness(verifiedItems);
+  const readiness = computeReadiness(verifiedItems);
   const validationSummary: ValidationSummary = {
     verifiedQuotes,
     downgradedQuotes,
