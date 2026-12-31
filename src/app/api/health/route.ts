@@ -18,6 +18,11 @@ export async function GET() {
     configured,
     provider,
     model: process.env.LLM_MODEL || defaultModel,
+    rateLimitBackend:
+      process.env.UPSTASH_REDIS_REST_URL?.trim() &&
+      process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
+        ? "upstash"
+        : "memory",
     fallbackModeAvailable: true,
     timestamp: new Date().toISOString(),
   });

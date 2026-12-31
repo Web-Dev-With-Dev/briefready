@@ -11,7 +11,7 @@ const WINDOW_MS = 60_000;
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const limit = checkRateLimit(`clarify:${ip}`, CLARIFY_LIMIT, WINDOW_MS);
+  const limit = await checkRateLimit(`clarify:${ip}`, CLARIFY_LIMIT, WINDOW_MS);
   if (!limit.allowed) {
     return NextResponse.json(
       {
