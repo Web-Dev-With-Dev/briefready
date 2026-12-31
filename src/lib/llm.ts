@@ -68,7 +68,7 @@ function extractJsonObject(raw: string): unknown {
 async function callProvider(
   systemPrompt: string,
   userPrompt: string,
-  timeoutMs = 15000
+  timeoutMs = 30000
 ): Promise<string> {
   const apiKey = process.env.LLM_API_KEY?.trim();
   if (!apiKey) {
@@ -111,14 +111,22 @@ async function callProvider(
       return text;
     }
 
-    if (provider === "openai" || provider === "groq") {
+    if (provider === "openai" || provider === "groq" || provider === "adaption") {
       const endpoint =
-        provider === "groq"
+        process.env.LLM_BASE_URL
+          ? `${process.env.LLM_BASE_URL.replace(/\/$/, "")}/chat/completions`
+          : provider === "groq"
           ? "https://api.groq.com/openai/v1/chat/completions"
+          : provider === "adaption"
+          ? "https://api.prod.adaptionlabs.ai/api/v1/chat/completions"
           : "https://api.openai.com/v1/chat/completions";
       const model =
         process.env.LLM_MODEL ||
-        (provider === "groq" ? "llama-3.3-70b-versatile" : "gpt-4o-mini");
+        (provider === "groq"
+          ? "llama-3.3-70b-versatile"
+          : provider === "adaption"
+          ? "gemma-4-26b-a4b-it"
+          : "gpt-4o-mini");
 
       const res = await fetch(endpoint, {
         method: "POST",
@@ -130,7 +138,9 @@ async function callProvider(
         body: JSON.stringify({
           model,
           temperature: 0.1,
-          response_format: { type: "json_object" },
+          ...(provider === "adaption"
+            ? {}
+            : { response_format: { type: "json_object" } }),
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt },
