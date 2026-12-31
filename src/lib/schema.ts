@@ -35,7 +35,7 @@ export const ClarifyRequestSchema = z.object({
 });
 
 export const RawLLMItemSchema = z.object({
-  category: ItemCategorySchema,
+  category: ItemCategorySchema.catch("CONSTRAINT"),
   title: z.string().min(1).max(140),
   detail: z.string().min(1).max(500),
   status: ItemStatusSchema,
