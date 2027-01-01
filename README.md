@@ -297,7 +297,6 @@ briefready/
 │   └── eval-live.ts                   # 3-case live LLM regression suite
 ├── playwright.config.ts
 ├── vitest.config.ts                   # Unit tests scoped to tests/**/*.test.ts
-├── TEAM_BUILD_CONTEXT.md              # Shared contracts & parallel build blueprint
 └── README.md
 ```
 
