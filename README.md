@@ -42,24 +42,6 @@
 
 ---
 
-## 🎯 The Problem
-
-Freelancers, small agencies, and student teams rarely start projects with a formal specification. Most begin with a single casual message:
-
-> *“Build a modern website quickly.”*
-
-That sentence leaves out page count, features, content ownership, target launch dates, budget, and definition of done. When a builder — or a standard AI chatbot — silently fills in those blanks, both sides start work with different expectations, causing **scope creep, unpaid rework, and lost trust**.
-
-BriefReady acts as an **epistemic clarity gate** between a raw message and kickoff, enforcing strict three-state separation:
-
-| State | Meaning | Source Requirement | Brief Behavior |
-|---|---|---|---|
-| **`CONFIRMED`** | Explicitly stated in the client's message | Verified verbatim substring + exact character offsets | Included in draft brief & checklist |
-| **`UNCLEAR`** | Vague, subjective, hedged, conditional, negated, or contradictory | Verified quote + risk explanation | Flagged for clarification; never locked as fact |
-| **`MISSING`** | Critical decision never stated by the client | No source quote fabricated | Locked as **`To be confirmed`** |
-
----
-
 ## 🖥️ Product Preview
 
 <table>
@@ -84,6 +66,24 @@ BriefReady acts as an **epistemic clarity gate** between a raw message and kicko
     </td>
   </tr>
 </table>
+
+---
+
+## 🎯 The Problem
+
+Freelancers, small agencies, and student teams rarely start projects with a formal specification. Most begin with a single casual message:
+
+> *“Build a modern website quickly.”*
+
+That sentence leaves out page count, features, content ownership, target launch dates, budget, and definition of done. When a builder — or a standard AI chatbot — silently fills in those blanks, both sides start work with different expectations, causing **scope creep, unpaid rework, and lost trust**.
+
+BriefReady acts as an **epistemic clarity gate** between a raw message and kickoff, enforcing strict three-state separation:
+
+| State | Meaning | Source Requirement | Brief Behavior |
+|---|---|---|---|
+| **`CONFIRMED`** | Explicitly stated in the client's message | Verified verbatim substring + exact character offsets | Included in draft brief & checklist |
+| **`UNCLEAR`** | Vague, subjective, hedged, conditional, negated, or contradictory | Verified quote + risk explanation | Flagged for clarification; never locked as fact |
+| **`MISSING`** | Critical decision never stated by the client | No source quote fabricated | Locked as **`To be confirmed`** |
 
 ---
 
