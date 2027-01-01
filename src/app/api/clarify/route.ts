@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ClarifyRequestSchema } from "@/lib/schema";
-import { clarifyWithLLM } from "@/lib/llm";
+import { clarifyWithLLM, getProviderChain } from "@/lib/llm";
 import { findExactOrNormalizedSpan, isHedgedOrNegated } from "@/lib/verifier";
 import { buildFallbackClarify } from "@/lib/fallback";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
@@ -10,6 +10,13 @@ const CLARIFY_LIMIT = 15; // requests per minute per IP
 const WINDOW_MS = 60_000;
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
+  const baseHeaders = (extra: Record<string, string> = {}) => ({
+    "Cache-Control": "no-store",
+    "X-Response-Time-Ms": String(Date.now() - startedAt),
+    ...extra,
+  });
+
   const ip = getClientIp(request);
   const limit = await checkRateLimit(`clarify:${ip}`, CLARIFY_LIMIT, WINDOW_MS);
   if (!limit.allowed) {
@@ -19,7 +26,7 @@ export async function POST(request: Request) {
       },
       {
         status: 429,
-        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+        headers: baseHeaders({ "Retry-After": String(limit.retryAfterSeconds) }),
       }
     );
   }
@@ -30,7 +37,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON request body." },
-      { status: 400 }
+      { status: 400, headers: baseHeaders() }
     );
   }
 
@@ -38,13 +45,18 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     const message =
       parsed.error.issues[0]?.message || "Invalid clarification input.";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json(
+      { error: message },
+      { status: 400, headers: baseHeaders() }
+    );
   }
 
   const { questionText, replyText, originalText } = parsed.data;
 
-  if (!process.env.LLM_API_KEY?.trim()) {
-    return NextResponse.json(buildFallbackClarify(replyText));
+  if (getProviderChain().length === 0) {
+    return NextResponse.json(buildFallbackClarify(replyText), {
+      headers: baseHeaders(),
+    });
   }
 
   try {
@@ -59,7 +71,7 @@ export async function POST(request: Request) {
         note: "Cited phrase could not be verified verbatim inside client reply — please review manually.",
         mode: "LLM_VERIFIED",
       };
-      return NextResponse.json(response);
+      return NextResponse.json(response, { headers: baseHeaders() });
     }
 
     const hedged = isHedgedOrNegated(span.matched);
@@ -72,8 +84,10 @@ export async function POST(request: Request) {
         : raw.note,
       mode: "LLM_VERIFIED",
     };
-    return NextResponse.json(response);
+    return NextResponse.json(response, { headers: baseHeaders() });
   } catch {
-    return NextResponse.json(buildFallbackClarify(replyText));
+    return NextResponse.json(buildFallbackClarify(replyText), {
+      headers: baseHeaders(),
+    });
   }
 }

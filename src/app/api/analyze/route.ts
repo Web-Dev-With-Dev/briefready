@@ -16,6 +16,13 @@ const ANALYZE_LIMIT = 10; // requests per minute per IP
 const WINDOW_MS = 60_000;
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
+  const baseHeaders = (extra: Record<string, string> = {}) => ({
+    "Cache-Control": "no-store",
+    "X-Response-Time-Ms": String(Date.now() - startedAt),
+    ...extra,
+  });
+
   const ip = getClientIp(request);
   const limit = await checkRateLimit(`analyze:${ip}`, ANALYZE_LIMIT, WINDOW_MS);
   if (!limit.allowed) {
@@ -25,7 +32,7 @@ export async function POST(request: Request) {
       },
       {
         status: 429,
-        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+        headers: baseHeaders({ "Retry-After": String(limit.retryAfterSeconds) }),
       }
     );
   }
@@ -36,7 +43,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON request body." },
-      { status: 400 }
+      { status: 400, headers: baseHeaders() }
     );
   }
 
@@ -54,20 +61,25 @@ export async function POST(request: Request) {
       statusCode: 403,
       reason: botCheck.error,
     });
-    return NextResponse.json({ error: botCheck.error }, { status: 403 });
+    return NextResponse.json(
+      { error: botCheck.error },
+      { status: 403, headers: baseHeaders() }
+    );
   }
 
   const parsed = AnalyzeRequestSchema.safeParse(body);
   if (!parsed.success) {
     const message =
       parsed.error.issues[0]?.message || "Invalid project request input.";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json(
+      { error: message },
+      { status: 400, headers: baseHeaders() }
+    );
   }
 
   const rawText = parsed.data.text;
-  const providerScope = `${(process.env.LLM_PROVIDER || "gemini").toLowerCase()}:${
-    process.env.LLM_MODEL || "default"
-  }`;
+  const chain = getProviderChain();
+  const providerScope = chain[0]?.id ?? "fallback-rules";
   const cacheKey = buildAnalyzeCacheKey(rawText, providerScope);
 
   // Instant $0 response on repeated demo / sample requests (15-min TTL)
@@ -80,17 +92,19 @@ export async function POST(request: Request) {
       outcome: "hit",
       inputLength: rawText.length,
     });
-    return NextResponse.json(cached, { headers: { "X-Cache": "HIT" } });
+    return NextResponse.json(cached, {
+      headers: baseHeaders({ "X-Cache": "HIT" }),
+    });
   }
 
   // If no provider key is configured, return deterministic rule-only analysis immediately
-  if (getProviderChain().length === 0) {
+  if (chain.length === 0) {
     return NextResponse.json(
       buildFallbackAnalysis(
         rawText,
         "No LLM_API_KEY configured — showing deterministic Rule-Only Fallback analysis."
       ),
-      { headers: { "X-Cache": "BYPASS" } }
+      { headers: baseHeaders({ "X-Cache": "BYPASS" }) }
     );
   }
 
@@ -98,14 +112,16 @@ export async function POST(request: Request) {
     const rawLLM = await analyzeWithLLM(rawText);
     const verified = verifyAndAssembleAnalysis(rawText, rawLLM, "LLM_VERIFIED");
     await setCachedAnalysis(cacheKey, verified);
-    return NextResponse.json(verified, { headers: { "X-Cache": "MISS" } });
+    return NextResponse.json(verified, {
+      headers: baseHeaders({ "X-Cache": "MISS" }),
+    });
   } catch (err) {
     const reason =
       err instanceof Error
         ? `Live LLM unavailable (${err.message}). Switched safely to Rule-Only Fallback Mode.`
         : "Live LLM unavailable. Switched safely to Rule-Only Fallback Mode.";
     return NextResponse.json(buildFallbackAnalysis(rawText, reason), {
-      headers: { "X-Cache": "BYPASS" },
+      headers: baseHeaders({ "X-Cache": "BYPASS" }),
     });
   }
 }
