@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, CircleDashed, HelpCircle } from "lucide-react";
 import { StatusTag } from "@/components/ui";
 
@@ -32,13 +32,31 @@ const STEPS = [
 ] as const;
 
 export default function HowItWorksSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(true);
   const [activeStep, setActiveStep] = useState(0);
   const [previewTone, setPreviewTone] = useState<"FRIENDLY" | "FORMAL">(
     "FRIENDLY"
   );
 
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.14 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const tiltAnim = activeStep % 2 === 0 ? "hiw-tilt-left" : "hiw-tilt-right";
+
   return (
     <section
+      ref={sectionRef}
       id="how-it-works"
       className="relative overflow-hidden bg-deep px-4 py-20 text-white sm:px-6 lg:py-28"
     >
@@ -60,7 +78,11 @@ export default function HowItWorksSection() {
         }}
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-[1280px]">
+      <div
+        className={`relative z-10 mx-auto w-full max-w-[1280px] transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          inView ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+        }`}
+      >
         <div className="mb-10 max-w-[60ch] lg:mb-12">
           <h2 className="text-[clamp(2.25rem,5vw,4rem)] font-bold leading-[1.02] tracking-[-0.03em] text-white">
             How it works
@@ -72,7 +94,7 @@ export default function HowItWorksSection() {
         </div>
 
         <div className="grid items-stretch gap-8 lg:grid-cols-12 lg:gap-12">
-          {/* Left: clickable step rail with smooth progress bar (zero pin glitches) */}
+          {/* Left: clickable step rail */}
           <div className="relative flex gap-4 lg:col-span-5">
             <div
               aria-hidden="true"
@@ -127,21 +149,21 @@ export default function HowItWorksSection() {
             </ol>
           </div>
 
-          {/* Right: crisp interactive preview stage with step motion */}
+          {/* Right: interactive preview stage with smooth tilt transition */}
           <div className="flex min-h-[400px] flex-col justify-center rounded-panel bg-mint p-6 text-ink shadow-composer sm:p-10 lg:col-span-7">
             {activeStep === 0 && (
-              <div key="s0" className="wma-step-in space-y-4">
-                <div className="wma-chip-in flex justify-start" style={{ animationDelay: "40ms" }}>
+              <div key="s0" className={`${tiltAnim} space-y-4`}>
+                <div className="flex justify-start">
                   <span className="rounded-2xl rounded-tl-sm bg-white px-4 py-2.5 font-quote text-base text-ink shadow-soft">
                     Hi! Need a modern bakery site ASAP
                   </span>
                 </div>
-                <div className="wma-chip-in flex justify-end" style={{ animationDelay: "120ms" }}>
+                <div className="flex justify-end">
                   <span className="rounded-2xl rounded-tr-sm bg-leaf px-4 py-2.5 font-quote text-base text-ink shadow-soft">
                     Definitely menu page, hours &amp; contact form
                   </span>
                 </div>
-                <div className="wma-chip-in paper-slip paper-slip-torn mt-2 p-6 pb-8" style={{ animationDelay: "200ms" }}>
+                <div className="paper-slip paper-slip-torn mt-2 p-6 pb-8">
                   <div className="mb-3 flex items-center justify-between border-b border-line pb-2">
                     <span className="text-xs font-semibold text-ink-soft">
                       Combined source slip
@@ -160,26 +182,66 @@ export default function HowItWorksSection() {
             )}
 
             {activeStep === 1 && (
-              <div key="s1" className="wma-step-in paper-slip p-6 sm:p-8">
+              <div key="s1" className={`${tiltAnim} paper-slip p-6 sm:p-8`}>
                 <p className="mb-3 text-sm font-semibold text-ink-soft">
                   Highlighter pass
                 </p>
                 <p className="font-quote text-xl leading-[1.85] text-ink">
                   &ldquo;Can you build a{" "}
-                  <span className="mark-unclear wma-marker-sweep" style={{ animationDelay: "60ms" }}>modern</span>,{" "}
-                  <span className="mark-unclear wma-marker-sweep" style={{ animationDelay: "140ms" }}>simple</span>{" "}
-                  <span className="mark-confirmed wma-marker-sweep" style={{ animationDelay: "220ms" }}>website for our bakery</span>{" "}
-                  <span className="mark-unclear wma-marker-sweep" style={{ animationDelay: "300ms" }}>ASAP</span>? We need a{" "}
-                  <span className="mark-confirmed wma-marker-sweep" style={{ animationDelay: "380ms" }}>menu page</span>,{" "}
-                  <span className="mark-confirmed wma-marker-sweep" style={{ animationDelay: "460ms" }}>store hours</span>, and{" "}
-                  <span className="mark-confirmed wma-marker-sweep" style={{ animationDelay: "540ms" }}>contact form</span>.&rdquo;
+                  <span
+                    className="mark-unclear wma-marker-sweep"
+                    style={{ animationDelay: "60ms" }}
+                  >
+                    modern
+                  </span>
+                  ,{" "}
+                  <span
+                    className="mark-unclear wma-marker-sweep"
+                    style={{ animationDelay: "140ms" }}
+                  >
+                    simple
+                  </span>{" "}
+                  <span
+                    className="mark-confirmed wma-marker-sweep"
+                    style={{ animationDelay: "220ms" }}
+                  >
+                    website for our bakery
+                  </span>{" "}
+                  <span
+                    className="mark-unclear wma-marker-sweep"
+                    style={{ animationDelay: "300ms" }}
+                  >
+                    ASAP
+                  </span>
+                  ? We need a{" "}
+                  <span
+                    className="mark-confirmed wma-marker-sweep"
+                    style={{ animationDelay: "380ms" }}
+                  >
+                    menu page
+                  </span>
+                  ,{" "}
+                  <span
+                    className="mark-confirmed wma-marker-sweep"
+                    style={{ animationDelay: "460ms" }}
+                  >
+                    store hours
+                  </span>
+                  , and{" "}
+                  <span
+                    className="mark-confirmed wma-marker-sweep"
+                    style={{ animationDelay: "540ms" }}
+                  >
+                    contact form
+                  </span>
+                  .&rdquo;
                 </p>
               </div>
             )}
 
             {activeStep === 2 && (
-              <div key="s2" className="wma-step-in grid gap-4 sm:grid-cols-3">
-                <div className="wma-chip-in rounded-tray bg-leaf p-5 shadow-tray" style={{ animationDelay: "40ms" }}>
+              <div key="s2" className={`${tiltAnim} grid gap-4 sm:grid-cols-3`}>
+                <div className="rounded-tray bg-leaf p-5 shadow-tray">
                   <div className="flex items-center justify-between">
                     <StatusTag state="CONFIRMED" />
                     <span className="text-sm font-bold text-ink">3</span>
@@ -194,7 +256,7 @@ export default function HowItWorksSection() {
                     contact form
                   </p>
                 </div>
-                <div className="wma-chip-in rounded-tray bg-butter p-5 shadow-tray" style={{ animationDelay: "140ms" }}>
+                <div className="rounded-tray bg-butter p-5 shadow-tray">
                   <div className="flex items-center justify-between">
                     <StatusTag state="UNCLEAR" />
                     <span className="text-sm font-bold text-ink">3</span>
@@ -209,7 +271,7 @@ export default function HowItWorksSection() {
                     ASAP
                   </p>
                 </div>
-                <div className="wma-chip-in rounded-tray bg-coral p-5 shadow-tray" style={{ animationDelay: "240ms" }}>
+                <div className="rounded-tray bg-coral p-5 shadow-tray">
                   <div className="flex items-center justify-between">
                     <StatusTag state="MISSING" />
                     <span className="text-sm font-bold text-ink">1</span>
@@ -222,7 +284,10 @@ export default function HowItWorksSection() {
             )}
 
             {activeStep === 3 && (
-              <div key="s3" className="wma-step-in rounded-card bg-white p-6 shadow-soft sm:p-8">
+              <div
+                key="s3"
+                className={`${tiltAnim} rounded-card bg-white p-6 shadow-soft sm:p-8`}
+              >
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
                   <div
                     role="group"
@@ -260,11 +325,19 @@ export default function HowItWorksSection() {
                       3
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <HelpCircle size={14} strokeWidth={2.5} aria-hidden="true" />
+                      <HelpCircle
+                        size={14}
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                      />
                       3
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <CircleDashed size={14} strokeWidth={2.5} aria-hidden="true" />
+                      <CircleDashed
+                        size={14}
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                      />
                       1
                     </span>
                   </div>

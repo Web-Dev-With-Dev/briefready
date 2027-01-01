@@ -152,9 +152,9 @@ export default function LandingView({
         onSelectSample={replaceText}
         onSubmit={handleSubmit}
       />
-      <div data-reveal><HowItWorksSection /></div>
+      <HowItWorksSection />
       <div data-reveal><DragSortGame onTryOwnMessage={() => focusComposer()} /></div>
-      <div data-reveal><GuardrailsSection /></div>
+      <GuardrailsSection />
       <div data-reveal><EditableBriefSection onTryBakery={() => focusComposer(0)} /></div>
       <div data-reveal><SharingSection /></div>
       <div data-reveal><PrivacySection /></div>

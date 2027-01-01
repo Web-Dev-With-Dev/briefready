@@ -119,7 +119,7 @@ export default function HeroHeadline() {
           className={`inline rounded-md px-1 font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green ${
             activeWord === "unclear"
               ? "bg-butter text-ink"
-              : "underline decoration-wavy decoration-[#8A5200]/70 decoration-[1.5px] underline-offset-4 hover:bg-butter"
+              : "underline-dash-dot hover:bg-butter"
           }`}
         >
           flag vague wording

@@ -137,19 +137,28 @@ export default function Home() {
 
   useEffect(() => {
     let lastY = window.scrollY;
-    const onScroll = () => {
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
       const y = window.scrollY;
-      setScrolled(y > 32);
+      const nextScrolled = y > 32;
+      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
       if (y > 140 && y > lastY + 4) {
-        setHeaderHidden(true);
+        setHeaderHidden((prev) => (prev ? prev : true));
       } else if (y < lastY - 4 || y <= 140) {
-        setHeaderHidden(false);
+        setHeaderHidden((prev) => (prev ? false : prev));
       }
       lastY = y;
     };
-    onScroll();
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -283,17 +292,28 @@ export default function Home() {
           <div
             className={`mx-auto flex max-w-[1280px] items-center justify-between gap-4 rounded-full transition-[height,padding,background-color,box-shadow] duration-300 ease-out ${
               scrolled
-                ? "h-[60px] bg-white/90 px-4 shadow-composer backdrop-blur-md sm:px-5"
+                ? "h-[60px] bg-white/95 px-4 shadow-composer sm:px-5"
                 : "h-[68px] bg-transparent px-1 shadow-none sm:px-2"
             }`}
           >
-            {/* Icon-only logo mark (zero text) */}
+            {/* Icon mark with smooth hover wordmark slide-out / slide-in (zero layout shift) */}
             <a
               href="/"
               aria-label="BriefReady home"
-              className="inline-flex shrink-0 items-center rounded-control transition-transform duration-150 hover:scale-[1.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green focus-visible:ring-offset-2"
+              className="group relative inline-flex shrink-0 items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green focus-visible:ring-offset-2"
             >
-              <BriefReadyMark size={scrolled ? 34 : 40} />
+              <BriefReadyMark
+                size={scrolled ? 34 : 40}
+                className="relative z-10 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 overflow-hidden pl-2.5"
+              >
+                <span className="inline-block -translate-x-full whitespace-nowrap text-lg font-bold tracking-[-0.025em] text-ink opacity-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
+                  BriefReady
+                </span>
+              </span>
             </a>
 
             {/* Centered modern segmented navigation pill */}
@@ -302,7 +322,7 @@ export default function Home() {
               className={`hidden items-center gap-1 rounded-full p-1 transition-[background-color,box-shadow] duration-300 md:flex ${
                 scrolled
                   ? "bg-canvas"
-                  : "bg-white/75 shadow-soft backdrop-blur-md"
+                  : "bg-white/90 shadow-soft"
               }`}
             >
               <a
@@ -342,7 +362,7 @@ export default function Home() {
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-ink shadow-soft backdrop-blur-md md:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-ink shadow-soft md:hidden"
             >
               {mobileMenuOpen ? (
                 <X size={20} strokeWidth={2} aria-hidden="true" />
