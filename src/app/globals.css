@@ -121,6 +121,16 @@
   box-shadow: var(--br-shadow-stage);
 }
 
+/* Scrollable container without a visible scrollbar */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes br-panel-in {
   from {
     opacity: 0;

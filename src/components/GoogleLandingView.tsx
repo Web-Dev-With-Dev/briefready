@@ -188,7 +188,7 @@ export default function GoogleLandingView({ initialText, samples, isLoading, err
                 onChange={(event) => { setText(event.target.value); setFeedback(null); }}
                 onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key === "Enter") event.currentTarget.form?.requestSubmit(); }}
                 placeholder="Paste a project request from an email, WhatsApp, or DM here…"
-                className="block min-h-32 w-full resize-y bg-transparent px-5 py-3.5 text-base leading-7 text-[#1F1F1F] outline-none placeholder:text-[#5F6368] focus-visible:outline-none sm:min-h-[148px] sm:px-7 sm:py-4" />
+                className="no-scrollbar block h-32 w-full resize-none overflow-y-auto bg-transparent px-5 py-3.5 text-base leading-7 text-[#1F1F1F] outline-none placeholder:text-[#5F6368] focus-visible:outline-none sm:h-[148px] sm:px-7 sm:py-4" />
               {message && (
                 <p id="request-error" role="alert" className="mx-5 mb-3 flex items-start gap-2 rounded-xl border border-[#F9DEDC] bg-[#FCE8E6] p-3 text-sm text-[#B3261E] sm:mx-7">
                   <CircleAlert aria-hidden="true" size={17} className="mt-0.5 shrink-0" />{message}
