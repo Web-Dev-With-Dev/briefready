@@ -1,22 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Figtree, Source_Serif_4 } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
-
-const sans = Figtree({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const quote = Source_Serif_4({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-quote",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "BriefReady — Project brief builder",
@@ -34,7 +19,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()
   );
   return (
-    <html lang="en" className={`${sans.variable} ${quote.variable}`}>
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Source+Serif+4:wght@400;500;600&display=swap"
+        />
+      </head>
       <body>
         <a
           href="#main"

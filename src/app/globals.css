@@ -24,6 +24,9 @@
   --br-r-control: 12px;
   --br-r-tray: 28px;
   --br-r-panel: 32px;
+
+  --font-sans: "Figtree", system-ui, -apple-system, sans-serif;
+  --font-quote: "Source Serif 4", Georgia, serif;
 }
 
 @layer base {
