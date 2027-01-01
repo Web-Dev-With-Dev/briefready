@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  CircleHelp, ClipboardCheck, FilePenLine, MessagesSquare,
+  ClipboardCheck, FilePenLine, Menu, MessagesSquare,
   Trash2, X,
 } from "lucide-react";
 import AuditPanel from "@/components/AuditPanel";
 import BriefEditor from "@/components/BriefEditor";
-import GoogleLandingView from "@/components/GoogleLandingView";
+import BriefReadyMark from "@/components/BriefReadyMark";
+import LandingView from "@/components/LandingView";
 import PrintableBrief from "@/components/PrintableBrief";
 import QuestionComposer from "@/components/QuestionComposer";
 import ReadinessCard from "@/components/ReadinessCard";
@@ -120,32 +121,6 @@ function changeStatus(data: BriefAnalysis, id: string, status: ItemStatus): Brie
   return { ...data, items, briefFields, deliverables, readiness: computeReadiness(items) };
 }
 
-function Help() {
-  const help = useRef<HTMLDialogElement>(null);
-  return (
-    <>
-      <button className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-blue-700"
-        onClick={() => help.current?.showModal()}>
-        <CircleHelp size={17} aria-hidden="true" /> How it works
-      </button>
-      <dialog ref={help} aria-labelledby="help-title">
-        <form method="dialog" className="flex items-center justify-between">
-          <h2 id="help-title" className="text-xl font-bold tracking-tight">How BriefReady works</h2>
-          <button aria-label="Close" className="rounded-lg p-2 hover:bg-slate-100"><X size={18} /></button>
-        </form>
-        <ol className="mt-4 list-decimal space-y-4 pl-5 text-sm leading-relaxed text-slate-600 marker:font-bold marker:text-blue-600">
-          <li>Paste one client message or try a sample. Choose Analyze request.</li>
-          <li>Select a highlighted phrase to check its meaning in the audit. Missing details stay marked “To be confirmed”.</li>
-          <li>Edit the brief and checklist. Copy the questions you want to ask, then add client replies to check them against the brief.</li>
-        </ol>
-        <p className="mt-5 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-          Text is sent for analysis. Refreshing clears your work unless you turn on device storage.
-        </p>
-      </dialog>
-    </>
-  );
-}
-
 export default function Home() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [keep, setKeep] = useState(false);
@@ -155,10 +130,23 @@ export default function Home() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [scrolled, setScrolled] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [trySampleSignal, setTrySampleSignal] = useState(0);
   const clearDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 32);
+      if (y > 140 && y > lastY + 4) {
+        setHeaderHidden(true);
+      } else if (y < lastY - 4 || y <= 140) {
+        setHeaderHidden(false);
+      }
+      lastY = y;
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -239,55 +227,170 @@ export default function Home() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 px-4 pt-2 transition-all duration-300 sm:px-8">
-        <div
-          className={`mx-auto flex min-h-[52px] max-w-[1360px] flex-wrap items-center justify-between gap-3 rounded-full transition-all duration-300 ${
-            scrolled
-              ? "border border-black/10 bg-white/70 px-5 py-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.08)] backdrop-blur-md"
-              : "border border-transparent bg-transparent px-1 py-1.5"
-          }`}
-        >
-          <a
-            href="/"
-            aria-label="BriefReady home"
-            className="flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--br-primary)] focus-visible:ring-offset-2"
-          >
-            <img
-              src="/logo.png"
-              alt="BriefReady"
-              className="h-9 w-auto object-contain sm:h-10"
-            />
-          </a>
-          {draft ? (
-            <div className="contents text-sm font-medium text-[var(--br-ink-secondary)] sm:flex sm:items-center sm:gap-4">
-              <button role="switch" aria-checked={keep} onClick={() => keep ? forgetDraft() : setKeep(true)}
-                className="order-last flex min-h-8 w-full items-center gap-2 rounded-full px-3 hover:bg-[var(--br-surface-tonal)] sm:order-none sm:w-auto">
-                <span className={`flex h-5 w-9 rounded-full p-0.5 transition-colors ${keep ? "bg-[var(--br-primary)]" : "bg-[#9AA0A6]"}`}>
+      {draft ? (
+        <header className="sticky top-0 z-40 bg-white px-4 shadow-soft sm:px-8">
+          <div className="mx-auto flex min-h-[64px] max-w-[1360px] flex-wrap items-center justify-between gap-3 py-2">
+            <a
+              href="/"
+              aria-label="BriefReady home"
+              className="inline-flex items-center gap-2.5 rounded-control transition-transform duration-150 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green focus-visible:ring-offset-2"
+            >
+              <BriefReadyMark size={34} />
+              <span className="text-base font-bold tracking-[-0.02em] text-ink">
+                BriefReady
+              </span>
+            </a>
+            <div className="contents text-sm font-medium text-ink-soft sm:flex sm:items-center sm:gap-3">
+              <button
+                role="switch"
+                aria-checked={keep}
+                onClick={() => (keep ? forgetDraft() : setKeep(true))}
+                className="order-last flex min-h-9 w-full items-center gap-2 rounded-control px-3 transition-colors hover:bg-mint sm:order-none sm:w-auto"
+              >
+                <span className={`flex h-5 w-9 rounded-full p-0.5 transition-colors ${keep ? "bg-green" : "bg-ink-soft/40"}`}>
                   <span className={`size-4 rounded-full bg-white shadow transition-transform ${keep ? "translate-x-4" : ""}`} />
                 </span>
-                Keep draft on this device
+                <span className="font-semibold text-ink">Keep draft</span>
               </button>
-              <button onClick={() => clearDialog.current?.showModal()}
-                className="flex min-h-8 items-center gap-2 rounded-full border border-[var(--br-border)] px-3.5 hover:border-[var(--br-err-border)] hover:bg-[var(--br-err-bg)] hover:text-[var(--br-err-ink)]" aria-label="Clear Workspace">
+              <button
+                type="button"
+                onClick={() => {
+                  setToast("");
+                  setDraft(null);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-control bg-mint px-3.5 text-sm font-semibold text-ink transition-colors hover:bg-leaf"
+              >
+                New request
+              </button>
+              <button
+                onClick={() => clearDialog.current?.showModal()}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-control px-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-coral hover:text-ink"
+                aria-label="Clear Workspace"
+              >
                 <Trash2 aria-hidden="true" size={16} />
                 <span>Clear<span className="max-[359px]:sr-only"> Workspace</span></span>
               </button>
             </div>
-          ) : (
-            <div className="flex items-center gap-2 sm:gap-4">
-              <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-                <a href="#features" className="rounded-full px-3 py-1.5 text-sm font-medium text-[var(--br-ink-secondary)] transition-colors hover:bg-[var(--br-surface-tonal)] hover:text-[var(--br-ink)]">
-                  Features
+          </div>
+        </header>
+      ) : (
+        <header
+          className={`fixed inset-x-0 top-0 z-40 transition-transform duration-300 ease-out ${
+            headerHidden && !mobileMenuOpen ? "-translate-y-full" : "translate-y-0"
+          } ${scrolled ? "px-3 pt-3 sm:px-6" : "px-4 pt-3 sm:px-6 sm:pt-4"}`}
+        >
+          <div
+            className={`mx-auto flex max-w-[1280px] items-center justify-between gap-4 rounded-full transition-[height,padding,background-color,box-shadow,backdrop-filter] duration-300 ease-out ${
+              scrolled
+                ? "h-[60px] bg-white/90 px-4 shadow-composer backdrop-blur-md sm:px-5"
+                : "h-[68px] bg-transparent px-1 shadow-none sm:px-2"
+            }`}
+          >
+            {/* Icon-only logo mark (zero text) */}
+            <a
+              href="/"
+              aria-label="BriefReady home"
+              className="inline-flex shrink-0 items-center rounded-control transition-transform duration-150 hover:scale-[1.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green focus-visible:ring-offset-2"
+            >
+              <BriefReadyMark size={scrolled ? 34 : 40} />
+            </a>
+
+            {/* Centered modern segmented navigation pill */}
+            <nav
+              aria-label="Primary"
+              className={`hidden items-center gap-1 rounded-full p-1 transition-[background-color,box-shadow] duration-300 md:flex ${
+                scrolled
+                  ? "bg-canvas"
+                  : "bg-white/75 shadow-soft backdrop-blur-md"
+              }`}
+            >
+              <a
+                href="#how-it-works"
+                className="rounded-full px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-white hover:text-green hover:shadow-soft"
+              >
+                How it works
+              </a>
+              <a
+                href="#features"
+                className="rounded-full px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-white hover:text-green hover:shadow-soft"
+              >
+                Guardrails
+              </a>
+              <a
+                href="#privacy"
+                className="rounded-full px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-white hover:text-green hover:shadow-soft"
+              >
+                Privacy
+              </a>
+            </nav>
+
+            {/* Right action */}
+            <div className="hidden md:flex">
+              <button
+                type="button"
+                onClick={() => setTrySampleSignal((n) => n + 1)}
+                className="inline-flex min-h-[42px] items-center justify-center rounded-full bg-green px-5 text-sm font-semibold text-white shadow-soft transition-[background-color,transform] duration-150 hover:bg-green-hover active:scale-[0.98]"
+              >
+                Try a sample
+              </button>
+            </div>
+
+            {/* Mobile menu toggle */}
+            <button
+              type="button"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-ink shadow-soft backdrop-blur-md md:hidden"
+            >
+              {mobileMenuOpen ? (
+                <X size={20} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <Menu size={20} strokeWidth={2} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
+          {mobileMenuOpen && (
+            <div className="mx-auto mt-2 max-w-[1280px] rounded-2xl bg-white p-3 shadow-composer md:hidden">
+              <nav aria-label="Mobile primary" className="flex flex-col gap-1">
+                <a
+                  href="#how-it-works"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex min-h-11 items-center rounded-xl px-3 text-base font-semibold text-ink hover:bg-mint"
+                >
+                  How it works
                 </a>
-                <a href="#privacy" className="rounded-full px-3 py-1.5 text-sm font-medium text-[var(--br-ink-secondary)] transition-colors hover:bg-[var(--br-surface-tonal)] hover:text-[var(--br-ink)]">
+                <a
+                  href="#features"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex min-h-11 items-center rounded-xl px-3 text-base font-semibold text-ink hover:bg-mint"
+                >
+                  Guardrails
+                </a>
+                <a
+                  href="#privacy"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex min-h-11 items-center rounded-xl px-3 text-base font-semibold text-ink hover:bg-mint"
+                >
                   Privacy
                 </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setTrySampleSignal((n) => n + 1);
+                  }}
+                  className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-green px-4 text-sm font-semibold text-white hover:bg-green-hover"
+                >
+                  Try a sample
+                </button>
               </nav>
-              <Help />
             </div>
           )}
-        </div>
-      </header>
+        </header>
+      )}
 
       {draft ? (
         <Workspace draft={draft} notify={setToast}
@@ -295,12 +398,13 @@ export default function Home() {
             ? { ...current, analysis: fn(current.analysis) } : current)}
           setTone={(tone) => setDraft((current) => current && { ...current, tone })} />
       ) : (
-        <GoogleLandingView
+        <LandingView
           initialText=""
           samples={SAMPLE_REQUESTS}
           isLoading={loading}
           error={error}
           onSubmit={analyze}
+          trySampleSignal={trySampleSignal}
           turnstileSlot={
             <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
           }
@@ -324,7 +428,7 @@ export default function Home() {
         </form>
       </dialog>
       <div role="status" className="pointer-events-none fixed inset-x-3 bottom-6 z-50 mx-auto w-fit">
-        {toast && <p className="rounded-full bg-[var(--br-ink)] px-5 py-2.5 text-center text-sm font-medium text-white shadow-lg">{toast}</p>}
+        {toast && <p className="wma-chip-in rounded-full bg-ink px-5 py-2.5 text-center text-sm font-medium text-white shadow-composer">{toast}</p>}
       </div>
       {draft && <PrintableBrief analysis={draft.analysis} />}
     </>
@@ -418,10 +522,30 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
     }));
   }
 
+  const blockerCount = questions.filter((q) => q.priority === "BLOCKER" && q.selected).length;
+  const openQuestionsCount = questions.filter((q) => q.selected).length;
+  const nextStep = blockerCount > 0
+    ? {
+        label: `${blockerCount} ${blockerCount === 1 ? "blocker" : "blockers"} open`,
+        action: "Review questions",
+        onClick: () => setTab(2),
+      }
+    : openQuestionsCount > 0
+    ? {
+        label: `${openQuestionsCount} ${openQuestionsCount === 1 ? "question" : "questions"} ready to send`,
+        action: "Review questions",
+        onClick: () => setTab(2),
+      }
+    : {
+        label: "All open items reviewed",
+        action: "Copy brief",
+        onClick: () => void copy(formatBriefMarkdown(analysis), "Brief"),
+      };
+
   return (
-    <main id="main" className="workspace mx-auto grid max-w-[1360px] items-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:grid-cols-[minmax(360px,42%)_minmax(0,1fr)] lg:gap-8">
+    <main id="main" className="workspace mx-auto grid max-w-[1360px] items-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:grid-cols-12 lg:gap-8">
       <h1 className="sr-only">Project brief workspace</h1>
-      <div ref={source} className="min-w-0 scroll-mt-4 lg:sticky lg:top-6">
+      <div ref={source} className="min-w-0 scroll-mt-20 space-y-4 lg:sticky lg:top-[84px] lg:col-span-5 lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:pr-1">
         <SourcePane originalText={originalText} items={items} activeItemId={active}
           onSelectItem={(id) => {
             setTab(0);
@@ -429,11 +553,26 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
             const all = audit.current?.querySelector<HTMLButtonElement>('[role="tablist"] button:first-child');
             if (all?.getAttribute("aria-selected") === "false") all.click();
           }} />
+
+        {/* Dynamic Next step card */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-deep px-5 py-4 text-white shadow-soft">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-mint">Next step</p>
+            <p className="text-sm font-bold text-white">{nextStep.label}</p>
+          </div>
+          <button
+            type="button"
+            onClick={nextStep.onClick}
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-control bg-white px-4 text-xs font-semibold text-deep transition-colors hover:bg-mint active:scale-[0.98]"
+          >
+            {nextStep.action}
+          </button>
+        </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
         <ReadinessCard readiness={analysis.readiness} validationSummary={analysis.validationSummary}
           mode={analysis.mode} notice={analysis.notice} />
-        <div role="tablist" aria-label="Workspace" className="sticky top-2 z-10 grid grid-cols-3 gap-1 rounded-full bg-[#F0F4F9] p-1.5 shadow-sm">
+        <div role="tablist" aria-label="Workspace" className="sticky top-2 z-10 grid grid-cols-3 gap-1 rounded-control bg-mint p-1.5 shadow-soft">
           {tabs.map(({ name, icon: Icon }, index) => (
             <button key={name} id={`tab-${index}`} role="tab" aria-selected={tab === index}
               tabIndex={tab === index ? 0 : -1} aria-controls={`panel-${index}`}
@@ -446,13 +585,13 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
                 setTab(next);
                 document.getElementById(`tab-${next}`)?.focus();
               }}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-[#444746] transition-colors hover:text-[#1F1F1F] aria-selected:bg-white aria-selected:text-[#0B57D0] aria-selected:shadow-sm sm:text-sm">
+              className="flex min-h-10 items-center justify-center gap-2 rounded-[8px] px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:text-ink aria-selected:bg-green aria-selected:text-white aria-selected:shadow-soft sm:text-sm">
               <Icon aria-hidden="true" size={16} className="hidden shrink-0 sm:block" />
               {name}
             </button>
           ))}
         </div>
-        <div ref={audit} role="tabpanel" id="panel-0" aria-labelledby="tab-0" hidden={tab !== 0} className={tab === 0 ? "br-panel-in" : undefined}>
+        <div ref={audit} role="tabpanel" id="panel-0" aria-labelledby="tab-0" hidden={tab !== 0} className={tab === 0 ? "wma-view-in" : undefined}>
           <AuditPanel items={items} activeItemId={active}
             onSelectItem={(id) => {
               setActive(id);
@@ -466,7 +605,7 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
               ...data, exclusions: data.exclusions.filter((_, i) => i !== index),
             }))} />
         </div>
-        <div role="tabpanel" id="panel-1" aria-labelledby="tab-1" hidden={tab !== 1} className={tab === 1 ? "br-panel-in" : undefined}>
+        <div role="tabpanel" id="panel-1" aria-labelledby="tab-1" hidden={tab !== 1} className={tab === 1 ? "wma-view-in" : undefined}>
           <BriefEditor briefFields={briefFields} deliverables={deliverables}
             exclusions={exclusions} clarifications={clarifications}
             onUpdateField={(id, value) => updateField(id, { value, source: "TBC" })}
@@ -488,7 +627,7 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
             onCopyChecklist={() => void copy(formatChecklistText(deliverables), "Checklist")}
             onPrintBrief={() => window.print()} />
         </div>
-        <div role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden={tab !== 2} className={tab === 2 ? "br-panel-in" : undefined}>
+        <div role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden={tab !== 2} className={tab === 2 ? "wma-view-in" : undefined}>
           <QuestionComposer questions={questions} clarifications={clarifications} tone={tone}
             onToneChange={setTone}
             onToggleQuestion={(id) => update((data) => ({
@@ -507,7 +646,7 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
         <textarea readOnly rows={8} aria-label="Text to copy" value={manualCopy} onFocus={(e) => e.currentTarget.select()}
           className="w-full rounded-lg border p-3 text-sm" />
         <form method="dialog" className="mt-3 text-right">
-          <button className="rounded-lg bg-blue-600 px-4 py-2 text-white">Done</button>
+          <button className="rounded-control bg-green px-4 py-2 text-sm font-semibold text-white hover:bg-green-hover">Done</button>
         </form>
       </dialog>
     </main>

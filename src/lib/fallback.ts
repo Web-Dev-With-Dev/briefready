@@ -22,6 +22,8 @@ export function buildFallbackAnalysis(
     { re: /\b(mobile app|ios app|android app|app)\b/i, title: "Mobile or software app" },
     { re: /\bcontact form\b/i, title: "Contact form" },
     { re: /\bmenu page\b/i, title: "Menu page" },
+    { re: /\b(?:store|opening|business)\s+hours\b/i, title: "Store hours" },
+    { re: /\bonline ordering\b/i, title: "Online ordering" },
     { re: /\blogin|auth|sign[- ]?up\b/i, title: "User login / authentication" },
     { re: /\bbooking|appointment|schedule\b/i, title: "Booking feature" },
     { re: /\bpayment|checkout|stripe|razorpay\b/i, title: "Payment integration" },
@@ -29,14 +31,21 @@ export function buildFallbackAnalysis(
 
   for (const matcher of deliverableMatchers) {
     const match = rawText.match(matcher.re);
-    if (match) {
+    if (match && match.index !== undefined) {
+      const clauseStart = Math.max(0, match.index - 35);
+      const clauseEnd = Math.min(rawText.length, match.index + match[0].length + 35);
+      const clause = rawText.slice(clauseStart, clauseEnd);
+      const hedged = isHedgedOrNegated(clause);
+
       items.push({
         category: matcher.title.includes("Website") || matcher.title.includes("app")
           ? "DELIVERABLE"
           : "FEATURE",
         title: matcher.title,
-        detail: "Explicitly mentioned in the pasted request.",
-        status: "CONFIRMED",
+        detail: hedged
+          ? "Mentioned conditionally or tentatively — confirm whether this is included in v1."
+          : "Explicitly mentioned in the pasted request.",
+        status: hedged ? "UNCLEAR" : "CONFIRMED",
         exactQuote: match[0],
       });
     }
@@ -98,6 +107,12 @@ export function buildFallbackAnalysis(
       detail: "No budget figure or ceiling is mentioned.",
       status: "MISSING",
       exactQuote: null,
+    });
+    questions.push({
+      priority: "HIGH",
+      topic: "Budget",
+      question: "Do you have a target budget range or hard ceiling for the first version?",
+      reason: "Aligns scope choices and prevents quoting outside the client's budget.",
     });
   }
 

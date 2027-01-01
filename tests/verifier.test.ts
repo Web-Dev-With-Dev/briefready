@@ -128,3 +128,40 @@ describe("buildFallbackClarify", () => {
     expect(res.verifiedQuoteInReply).toBe("Launch date is 20 January 2027.");
   });
 });
+
+describe("bakery sample fallback accuracy", () => {
+  const BAKERY_SAMPLE =
+    "Hi! Can you build a modern, simple website for our bakery ASAP? We definitely need a menu page, store hours, and a contact form. Keep the layout clean and easy for older customers. We'll send product photos later, and maybe add online ordering if budget allows. Not sure about hosting yet, and we want to keep it affordable.";
+
+  it("detects 'store hours' as CONFIRMED", () => {
+    const result = buildFallbackAnalysis(BAKERY_SAMPLE);
+    const storeHours = result.items.find(
+      (i) => i.title.toLowerCase().includes("store hours") || i.exactQuote?.toLowerCase() === "store hours"
+    );
+    expect(storeHours).toBeDefined();
+    expect(storeHours?.status).toBe("CONFIRMED");
+  });
+
+  it("captures 'online ordering' as its own item (UNCLEAR when hedged)", () => {
+    const result = buildFallbackAnalysis(BAKERY_SAMPLE);
+    const ordering = result.items.find(
+      (i) =>
+        i.title.toLowerCase().includes("online ordering") ||
+        i.exactQuote?.toLowerCase().includes("online ordering")
+    );
+    expect(ordering).toBeDefined();
+    expect(ordering?.status).toBe("UNCLEAR");
+  });
+
+  it("generates a Budget question when budget is MISSING", () => {
+    const result = buildFallbackAnalysis(BAKERY_SAMPLE);
+    const budgetMissing = result.items.find(
+      (i) => i.category === "BUDGET" && i.status === "MISSING"
+    );
+    const budgetQuestion = result.questions.find(
+      (q) => q.topic.toLowerCase().includes("budget")
+    );
+    expect(budgetMissing).toBeDefined();
+    expect(budgetQuestion).toBeDefined();
+  });
+});

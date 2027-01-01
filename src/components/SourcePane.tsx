@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { CheckCircle2, CircleHelp, FileText, LockKeyhole } from "lucide-react";
+import { Check, FileText, HelpCircle, LockKeyhole } from "lucide-react";
 import type { RequirementItem } from "@/types/brief";
 
 export interface SourcePaneProps {
@@ -47,19 +47,19 @@ export default function SourcePane({ originalText, items, activeItemId, onSelect
   }, [activeItemId]);
 
   return (
-    <section aria-labelledby="original-heading" className="rounded-3xl bg-[#F0F4F9] p-6 sm:p-7">
+    <section aria-labelledby="original-heading" className="rounded-panel bg-mint p-6 sm:p-7">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="original-heading" className="flex items-center gap-2 text-base font-semibold tracking-[-0.01em] text-[#1F1F1F]">
-          <FileText aria-hidden="true" size={18} className="text-[#0B57D0]" />
+        <h2 id="original-heading" className="flex items-center gap-2 text-base font-semibold tracking-[-0.01em] text-ink">
+          <FileText aria-hidden="true" size={18} className="text-green" />
           Original request
         </h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-[#5F6368]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink-soft shadow-soft">
           <LockKeyhole aria-hidden="true" size={12} />
           Read only
         </span>
       </div>
-      <p dir="auto" className="whitespace-pre-wrap break-words rounded-2xl bg-white p-5 text-[15.5px] leading-[1.85] text-[#1F1F1F] sm:p-6">
-        {parts.map(({ start, end, item }) => {
+      <p dir="auto" className="paper-slip wma-view-in whitespace-pre-wrap break-words p-5 font-quote text-[1.0625rem] leading-[1.85] text-ink sm:p-6">
+        {parts.map(({ start, end, item }, index) => {
           const text = originalText.slice(start, end);
           if (!item) return text;
           const active = item.id === activeItemId;
@@ -80,19 +80,20 @@ export default function SourcePane({ originalText, items, activeItemId, onSelect
                   onSelectItem(item.id);
                 }
               }}
-              className={`box-decoration-clone cursor-pointer rounded-[3px] border-b-[1.5px] px-[2px] transition-colors hover:ring-2 hover:ring-[#D3E3FD] ${
-                confirmed ? "border-[#146C2E]/65 bg-[#E6F4EA]/75 hover:bg-[#CEEAD6]/70" : "border-[#B06000]/75 bg-[#FEF7E0] hover:bg-[#FDE293]/70"
-              } ${active ? "ring-2 ring-[#0B57D0] ring-offset-1 ring-offset-white" : ""}`}
+              style={{ animationDelay: `${Math.min(index * 45, 450)}ms` }}
+              className={`wma-marker-sweep box-decoration-clone cursor-pointer transition-colors ${
+                confirmed ? "mark-confirmed hover:ring-2 hover:ring-green/40" : "mark-unclear hover:ring-2 hover:ring-ink/30"
+              } ${active ? "ring-2 ring-green ring-offset-2 ring-offset-white" : ""}`}
             >
               {text}
             </span>
           );
         })}
       </p>
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-xs font-medium">
-        <span className="inline-flex items-center gap-1.5 text-[#146C2E]"><CheckCircle2 aria-hidden="true" size={14} />Verified quote</span>
-        <span className="inline-flex items-center gap-1.5 text-[#B06000]"><CircleHelp aria-hidden="true" size={14} />Vague wording</span>
-        <span className="text-[#5F6368]">Click any highlight to inspect</span>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-xs font-semibold">
+        <span className="inline-flex items-center gap-1.5 text-ink"><Check aria-hidden="true" size={14} className="text-green" />Verified quote</span>
+        <span className="inline-flex items-center gap-1.5 text-ink"><HelpCircle aria-hidden="true" size={14} className="text-ink-soft" />Vague wording</span>
+        <span className="font-medium text-ink-soft">Click any highlight to inspect</span>
       </div>
     </section>
   );

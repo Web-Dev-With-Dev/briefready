@@ -2,8 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { AlertTriangle, Ban, CheckCircle2, CircleAlert, HelpCircle, Plus, X } from "lucide-react";
-import type { ItemCategory, ItemStatus, RequirementItem, VerificationState } from "@/types/brief";
+import {
+  Ban,
+  Check,
+  ChevronDown,
+  CircleDashed,
+  HelpCircle,
+  Plus,
+  X,
+} from "lucide-react";
+import type {
+  ItemCategory,
+  ItemStatus,
+  RequirementItem,
+  VerificationState,
+} from "@/types/brief";
 
 export interface AuditPanelProps {
   items: RequirementItem[];
@@ -17,10 +30,35 @@ export interface AuditPanelProps {
 
 type FilterKey = "ALL" | ItemStatus;
 
-const STATUS_META: Record<ItemStatus, { label: string; icon: typeof CheckCircle2; pillClass: string; quoteBorderClass: string }> = {
-  CONFIRMED: { label: "Confirmed", icon: CheckCircle2, pillClass: "bg-[#E6F4EA] text-[#146C2E]", quoteBorderClass: "border-[#146C2E]/60" },
-  UNCLEAR: { label: "Unclear", icon: AlertTriangle, pillClass: "bg-[#FEF7E0] text-[#B06000]", quoteBorderClass: "border-[#B06000]/70" },
-  MISSING: { label: "Missing", icon: CircleAlert, pillClass: "bg-[#FCE8E6] text-[#B3261E]", quoteBorderClass: "border-[#B3261E]/60" },
+const GROUP_ORDER: ItemStatus[] = ["UNCLEAR", "MISSING", "CONFIRMED"];
+
+const STATUS_META: Record<
+  ItemStatus,
+  {
+    label: string;
+    icon: typeof Check;
+    pillClass: string;
+    quoteBorderClass: string;
+  }
+> = {
+  CONFIRMED: {
+    label: "Confirmed",
+    icon: Check,
+    pillClass: "bg-leaf text-ink",
+    quoteBorderClass: "border-green",
+  },
+  UNCLEAR: {
+    label: "Unclear",
+    icon: HelpCircle,
+    pillClass: "bg-butter text-ink",
+    quoteBorderClass: "border-ink",
+  },
+  MISSING: {
+    label: "Missing",
+    icon: CircleDashed,
+    pillClass: "bg-coral text-ink",
+    quoteBorderClass: "border-ink",
+  },
 };
 
 const VERIFICATION_LABEL: Record<VerificationState, string> = {
@@ -46,36 +84,68 @@ const CATEGORY_LABELS: Record<ItemCategory, string> = {
 
 const FILTER_TABS: Array<{ key: FilterKey; label: string }> = [
   { key: "ALL", label: "All" },
-  { key: "CONFIRMED", label: "Confirmed" },
   { key: "UNCLEAR", label: "Unclear" },
   { key: "MISSING", label: "Missing" },
+  { key: "CONFIRMED", label: "Confirmed" },
 ];
 
-export default function AuditPanel({ items, activeItemId, onSelectItem, onUpdateStatus, exclusions, onAddExclusion, onRemoveExclusion }: AuditPanelProps) {
+export default function AuditPanel({
+  items,
+  activeItemId,
+  onSelectItem,
+  onUpdateStatus,
+  exclusions,
+  onAddExclusion,
+  onRemoveExclusion,
+}: AuditPanelProps) {
   const [filter, setFilter] = useState<FilterKey>("ALL");
+  const [expandedId, setExpandedId] = useState<string | null>(activeItemId);
+  const [showExclusions, setShowExclusions] = useState(false);
   const [newExclusion, setNewExclusion] = useState("");
   const [exclusionError, setExclusionError] = useState<string | null>(null);
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
     if (!activeItemId) return;
-    rowRefs.current[activeItemId]?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    setExpandedId(activeItemId);
+    rowRefs.current[activeItemId]?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+    });
   }, [activeItemId, filter]);
 
-  const counts = useMemo(() => ({
-    ALL: items.length,
-    CONFIRMED: items.filter((i) => i.status === "CONFIRMED").length,
-    UNCLEAR: items.filter((i) => i.status === "UNCLEAR").length,
-    MISSING: items.filter((i) => i.status === "MISSING").length,
-  }), [items]);
+  const counts = useMemo(
+    () => ({
+      ALL: items.length,
+      CONFIRMED: items.filter((i) => i.status === "CONFIRMED").length,
+      UNCLEAR: items.filter((i) => i.status === "UNCLEAR").length,
+      MISSING: items.filter((i) => i.status === "MISSING").length,
+    }),
+    [items]
+  );
 
-  const filteredItems = useMemo(() => (filter === "ALL" ? items : items.filter((item) => item.status === filter)), [items, filter]);
+  const grouped = useMemo(() => {
+    const groups = filter === "ALL" ? GROUP_ORDER : [filter];
+    return groups
+      .map((status) => ({
+        status,
+        items: items.filter((item) => item.status === status),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [items, filter]);
 
   const handleExclusionSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = newExclusion.trim();
-    if (!trimmed) { setExclusionError("Enter an exclusion before adding."); return; }
-    if (exclusions.some((entry) => entry.trim().toLowerCase() === trimmed.toLowerCase())) {
+    if (!trimmed) {
+      setExclusionError("Enter an exclusion before adding.");
+      return;
+    }
+    if (
+      exclusions.some(
+        (entry) => entry.trim().toLowerCase() === trimmed.toLowerCase()
+      )
+    ) {
       setExclusionError("That exclusion is already listed.");
       return;
     }
@@ -85,98 +155,308 @@ export default function AuditPanel({ items, activeItemId, onSelectItem, onUpdate
   };
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-[#E1E3E1] bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E1E3E1] px-6 py-4">
-        <div role="tablist" aria-label="Filter requirement items" className="flex flex-wrap items-center gap-1.5">
+    <div className="overflow-hidden rounded-panel bg-white shadow-soft">
+      {/* Filter pill header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+        <div
+          role="tablist"
+          aria-label="Filter requirement items"
+          className="flex flex-wrap items-center gap-1.5"
+        >
           {FILTER_TABS.map((tab) => {
             const isActive = filter === tab.key;
             return (
-              <button key={tab.key} type="button" role="tab" aria-selected={isActive} onClick={() => setFilter(tab.key)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${isActive ? "bg-[#E8F0FE] text-[#0B57D0]" : "text-[#444746] hover:bg-[#F0F4F9] hover:text-[#1F1F1F]"}`}>
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setFilter(tab.key)}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  isActive
+                    ? "bg-green text-white"
+                    : "bg-canvas text-ink-soft hover:bg-mint hover:text-ink"
+                }`}
+              >
                 <span>{tab.label}</span>
-                <span className="tabular-nums opacity-75">{counts[tab.key]}</span>
+                <span className="tabular-nums opacity-85">
+                  {counts[tab.key]}
+                </span>
               </button>
             );
           })}
         </div>
-        <p className="text-xs text-[#5F6368]">Select a row to highlight in source</p>
+        <p className="text-xs font-medium text-ink-soft">
+          Click a row to expand details
+        </p>
       </div>
 
-      <div role="tabpanel" aria-label={`${filter.toLowerCase()} requirement items`} className="divide-y divide-[#E1E3E1]">
-        {filteredItems.length === 0 ? (
+      {/* Grouped compact expandable rows */}
+      <div
+        role="tabpanel"
+        aria-label={`${filter.toLowerCase()} requirement items`}
+      >
+        {grouped.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <p className="text-sm font-medium text-[#1F1F1F]">No items in this filter</p>
-            <p className="mt-1 text-xs text-[#5F6368]">Switch tabs above to inspect the rest of the audit.</p>
+            <p className="text-sm font-semibold text-ink">
+              No items in this filter
+            </p>
+            <p className="mt-1 text-xs text-ink-soft">
+              Switch tabs above to inspect the rest of the audit.
+            </p>
           </div>
-        ) : filteredItems.map((item) => {
-          const statusMeta = STATUS_META[item.status];
-          const StatusIcon = statusMeta.icon;
-          const isSelected = activeItemId === item.id;
-          return (
-            <div key={`${filter}-${item.id}`} ref={(el) => { rowRefs.current[item.id] = el; }} role="button" tabIndex={0} aria-pressed={isSelected}
-              onClick={() => onSelectItem(item.id)}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectItem(item.id); } }}
-              className={`cursor-pointer px-6 py-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0B57D0] ${isSelected ? "bg-[#E8F0FE]/45 shadow-[inset_3px_0_0_#0B57D0]" : "bg-white hover:bg-[#F8FAFD]"}`}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusMeta.pillClass}`}>
-                    <StatusIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    {statusMeta.label}
+        ) : (
+          grouped.map((group) => {
+            const meta = STATUS_META[group.status];
+            const GroupIcon = meta.icon;
+            return (
+              <section key={group.status} aria-label={`${meta.label} items`}>
+                {/* Group heading */}
+                <div className="flex items-center justify-between border-y border-line bg-canvas px-5 py-2.5 sm:px-6">
+                  <span className="inline-flex items-center gap-2 text-xs font-bold text-ink">
+                    <span
+                      className={`inline-flex h-5 w-5 items-center justify-center rounded-full ${meta.pillClass}`}
+                    >
+                      <GroupIcon className="h-3 w-3" aria-hidden="true" />
+                    </span>
+                    {meta.label}
                   </span>
-                  <span className="text-xs text-[#5F6368]">{CATEGORY_LABELS[item.category]} / {VERIFICATION_LABEL[item.verification]}{item.userEdited ? " (edited)" : ""}</span>
+                  <span className="text-xs font-semibold tabular-nums text-ink-soft">
+                    {group.items.length}
+                  </span>
                 </div>
-                <div className="shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                  <label className="sr-only" htmlFor={`status-${item.id}`}>Override status for {item.title}</label>
-                  <select id={`status-${item.id}`} value={item.status} onChange={(e) => onUpdateStatus(item.id, e.target.value as ItemStatus)}
-                    className="rounded-full border border-[#E1E3E1] bg-[#F8FAFD] px-3 py-1 text-xs font-medium text-[#444746] transition-colors hover:bg-[#F0F4F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B57D0]">
-                    <option value="CONFIRMED">Confirmed</option>
-                    <option value="UNCLEAR">Unclear</option>
-                    <option value="MISSING">Missing</option>
-                  </select>
+
+                <div className="divide-y divide-line">
+                  {group.items.map((item) => {
+                    const statusMeta = STATUS_META[item.status];
+                    const StatusIcon = statusMeta.icon;
+                    const isExpanded = expandedId === item.id;
+                    const isSelected = activeItemId === item.id;
+                    return (
+                      <div
+                        key={`${filter}-${item.id}`}
+                        ref={(el) => {
+                          rowRefs.current[item.id] = el;
+                        }}
+                        className={`border-l-[3px] transition-colors ${
+                          isSelected
+                            ? "border-green bg-mint/45"
+                            : "border-transparent bg-white hover:bg-canvas/70"
+                        }`}
+                      >
+                        {/* Compact header row */}
+                        <div className="flex flex-wrap items-center gap-3 px-5 py-3.5 sm:px-6">
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            onClick={() => {
+                              setExpandedId(isExpanded ? null : item.id);
+                              onSelectItem(item.id);
+                            }}
+                            className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green"
+                          >
+                            <span
+                              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusMeta.pillClass}`}
+                            >
+                              <StatusIcon
+                                className="h-3 w-3 shrink-0"
+                                aria-hidden="true"
+                              />
+                              {statusMeta.label}
+                            </span>
+
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-bold text-ink">
+                                {item.title}
+                              </span>
+                              {item.exactQuote && !isExpanded && (
+                                <span className="block truncate font-quote text-xs text-ink-soft">
+                                  &ldquo;{item.exactQuote}&rdquo;
+                                </span>
+                              )}
+                            </span>
+
+                            <ChevronDown
+                              size={16}
+                              className={`shrink-0 text-ink-soft transition-transform duration-200 ${
+                                isExpanded ? "rotate-180 text-green" : ""
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          <div
+                            className="shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => e.stopPropagation()}
+                          >
+                            <label
+                              className="sr-only"
+                              htmlFor={`status-${item.id}`}
+                            >
+                              Override status for {item.title}
+                            </label>
+                            <select
+                              id={`status-${item.id}`}
+                              value={item.status}
+                              onChange={(e) =>
+                                onUpdateStatus(
+                                  item.id,
+                                  e.target.value as ItemStatus
+                                )
+                              }
+                              className="min-h-[34px] rounded-control border border-line bg-canvas px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green"
+                            >
+                              <option value="CONFIRMED">Confirmed</option>
+                              <option value="UNCLEAR">Unclear</option>
+                              <option value="MISSING">Missing</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Expanded detail drawer */}
+                        {isExpanded && (
+                          <div className="wma-view-in border-t border-line/60 bg-canvas/55 px-5 pb-4 pt-3.5 sm:px-6">
+                            <p className="text-xs font-medium text-ink-soft">
+                              {CATEGORY_LABELS[item.category]} ·{" "}
+                              {VERIFICATION_LABEL[item.verification]}
+                              {item.userEdited ? " (edited)" : ""}
+                            </p>
+                            <p className="mt-1.5 text-sm leading-6 text-ink">
+                              {item.detail}
+                            </p>
+                            {item.exactQuote ? (
+                              <blockquote
+                                className={`mt-3 border-l-2 bg-white px-4 py-2.5 font-quote text-sm leading-relaxed text-ink break-words ${statusMeta.quoteBorderClass}`}
+                              >
+                                &ldquo;{item.exactQuote}&rdquo;
+                              </blockquote>
+                            ) : (
+                              <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft">
+                                <HelpCircle
+                                  className="h-3.5 w-3.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                Not stated in request — shown as To be confirmed
+                              </p>
+                            )}
+                            {item.exactQuote && (
+                              <div className="mt-3">
+                                <button
+                                  type="button"
+                                  onClick={() => onSelectItem(item.id)}
+                                  className="inline-flex min-h-[36px] items-center rounded-control bg-mint px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-leaf"
+                                >
+                                  Show in message
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
-              <h3 className="mt-3 text-[15px] font-semibold leading-snug text-[#1F1F1F]">{item.title}</h3>
-              <p className="mt-1 text-sm leading-6 text-[#444746]">{item.detail}</p>
-              {item.exactQuote ? (
-                <blockquote className={`mt-3 border-l-2 bg-[#F0F4F9] px-3.5 py-2 text-xs leading-relaxed text-[#1F1F1F] break-words ${statusMeta.quoteBorderClass}`}>&ldquo;{item.exactQuote}&rdquo;</blockquote>
-              ) : (
-                <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#5F6368]"><HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Not stated in request — shown as To be confirmed</p>
-              )}
-            </div>
-          );
-        })}
+              </section>
+            );
+          })
+        )}
       </div>
 
-      <section aria-label="Suggested out-of-scope exclusions" className="border-t border-[#E1E3E1] bg-[#F8FAFD] px-6 py-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Ban className="h-4 w-4 shrink-0 text-[#444746]" aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-[#1F1F1F]">Suggested out-of-scope exclusions</h3>
+      {/* Collapsible Out-of-Scope Exclusions */}
+      <section
+        aria-label="Suggested out-of-scope exclusions"
+        className="border-t border-line bg-canvas"
+      >
+        <button
+          type="button"
+          aria-expanded={showExclusions}
+          onClick={() => setShowExclusions((v) => !v)}
+          className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-mint/50 sm:px-6"
+        >
+          <span className="flex items-center gap-2 text-sm font-bold text-ink">
+            <Ban className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
+            Suggested out-of-scope exclusions
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold tabular-nums text-ink-soft">
+              {exclusions.length}
+            </span>
+          </span>
+          <ChevronDown
+            size={16}
+            className={`shrink-0 text-ink-soft transition-transform duration-200 ${
+              showExclusions ? "rotate-180 text-green" : ""
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {showExclusions && (
+          <div className="wma-view-in border-t border-line px-5 pb-6 pt-4 sm:px-6">
+            <p className="text-xs leading-5 text-ink-soft">
+              Confirm what is not included unless quoted separately.
+            </p>
+            {exclusions.length > 0 ? (
+              <ul className="mt-3 divide-y divide-line">
+                {exclusions.map((exclusion, index) => (
+                  <li
+                    key={`${index}-${exclusion.slice(0, 24)}`}
+                    className="flex items-start justify-between gap-3 py-2.5 text-sm text-ink"
+                  >
+                    <span className="min-w-0 break-words leading-6">
+                      {exclusion}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveExclusion(index)}
+                      aria-label={`Remove exclusion: ${exclusion}`}
+                      className="shrink-0 rounded-full p-1.5 text-ink-soft transition-colors hover:bg-coral hover:text-ink"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-xs text-ink-soft">
+                No exclusions listed yet. Add common boundaries like
+                copywriting, hosting, or extra revisions.
+              </p>
+            )}
+            <form
+              onSubmit={handleExclusionSubmit}
+              className="mt-4 flex flex-col gap-2 sm:flex-row"
+            >
+              <div className="min-w-0 flex-1">
+                <label htmlFor="add-exclusion-input" className="sr-only">
+                  Add an out-of-scope exclusion
+                </label>
+                <input
+                  id="add-exclusion-input"
+                  type="text"
+                  value={newExclusion}
+                  onChange={(e) => {
+                    setNewExclusion(e.target.value);
+                    if (exclusionError) setExclusionError(null);
+                  }}
+                  placeholder="Add an exclusion (e.g., Paid stock font licenses)"
+                  className="w-full rounded-control border border-line bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft transition-colors focus:border-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green"
+                />
+                {exclusionError && (
+                  <p role="alert" className="mt-1.5 px-2 text-xs font-medium text-ink">
+                    {exclusionError}
+                  </p>
+                )}
+              </div>
+              <button
+                type="submit"
+                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-control bg-green px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-hover"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add
+              </button>
+            </form>
           </div>
-          <span className="text-xs tabular-nums text-[#5F6368]">{exclusions.length} {exclusions.length === 1 ? "item" : "items"}</span>
-        </div>
-        <p className="mt-1 text-xs leading-5 text-[#5F6368]">Confirm what is not included unless quoted separately.</p>
-        {exclusions.length > 0 ? (
-          <ul className="mt-4 divide-y divide-[#E1E3E1]">
-            {exclusions.map((exclusion, index) => (
-              <li key={`${index}-${exclusion.slice(0, 24)}`} className="flex items-start justify-between gap-3 py-2.5 text-sm text-[#1F1F1F]">
-                <span className="min-w-0 break-words leading-6">{exclusion}</span>
-                <button type="button" onClick={() => onRemoveExclusion(index)} aria-label={`Remove exclusion: ${exclusion}`} className="shrink-0 rounded-full p-1.5 text-[#5F6368] transition-colors hover:bg-[#FCE8E6] hover:text-[#B3261E]"><X className="h-3.5 w-3.5" aria-hidden="true" /></button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 text-xs text-[#5F6368]">No exclusions listed yet. Add common boundaries like copywriting, hosting, or extra revisions.</p>
         )}
-        <form onSubmit={handleExclusionSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <div className="min-w-0 flex-1">
-            <label htmlFor="add-exclusion-input" className="sr-only">Add an out-of-scope exclusion</label>
-            <input id="add-exclusion-input" type="text" value={newExclusion} onChange={(e) => { setNewExclusion(e.target.value); if (exclusionError) setExclusionError(null); }}
-              placeholder="Add an exclusion (e.g., Paid stock font licenses)" className="w-full rounded-full border border-[#E1E3E1] bg-white px-4 py-2 text-sm text-[#1F1F1F] placeholder:text-[#5F6368] transition-colors focus:border-[#0B57D0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B57D0]" />
-            {exclusionError && <p role="alert" className="mt-1.5 px-2 text-xs text-[#B3261E]">{exclusionError}</p>}
-          </div>
-          <button type="submit" className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#0B57D0] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0842A0]"><Plus className="h-4 w-4" aria-hidden="true" />Add</button>
-        </form>
       </section>
     </div>
   );

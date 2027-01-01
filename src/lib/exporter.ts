@@ -97,7 +97,7 @@ export function formatClientQuestions(
     const body = selected
       .map(
         (q, index) =>
-          `${index + 1}. [${q.priority}] ${collapseLines(q.topic)}: ${collapseLines(q.question)}`
+          `${index + 1}. ${collapseLines(q.topic)}: ${collapseLines(q.question)}`
       )
       .join("\n");
 
@@ -113,7 +113,7 @@ export function formatClientQuestions(
   const body = selected
     .map(
       (q, index) =>
-        `${index + 1}. [${q.priority}] ${collapseLines(q.topic)}\n   ${collapseLines(q.question)}`
+        `${index + 1}. ${collapseLines(q.topic)}\n   ${collapseLines(q.question)}`
     )
     .join("\n\n");
 
