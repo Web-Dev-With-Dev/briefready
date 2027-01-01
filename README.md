@@ -1,6 +1,7 @@
 <div align="center">
 
-<img src="public/logo.png" alt="BriefReady Logo" width="320" />
+<img src="public/favicon.svg" alt="BriefReady Logo" width="64" />
+<h1>BriefReady</h1>
 
 <h3>Evidence-Grounded Project Brief Review &amp; Clarification System</h3>
 
@@ -19,6 +20,7 @@
 </p>
 
 <p>
+  <a href="#-product-preview">Preview</a> ·
   <a href="#-the-problem">Problem</a> ·
   <a href="#-core-differentiators">Features</a> ·
   <a href="#-architecture--technical-workflow">Architecture</a> ·
@@ -55,6 +57,33 @@ BriefReady acts as an **epistemic clarity gate** between a raw message and kicko
 | **`CONFIRMED`** | Explicitly stated in the client's message | Verified verbatim substring + exact character offsets | Included in draft brief & checklist |
 | **`UNCLEAR`** | Vague, subjective, hedged, conditional, negated, or contradictory | Verified quote + risk explanation | Flagged for clarification; never locked as fact |
 | **`MISSING`** | Critical decision never stated by the client | No source quote fabricated | Locked as **`To be confirmed`** |
+
+---
+
+## 🖥️ Product Preview
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>1. Landing &amp; Request Composer</strong><br />
+      <img src="docs/previews/hero-landing.jpg" alt="BriefReady Hero Landing Page" />
+    </td>
+    <td width="50%" align="center">
+      <strong>2. Sample Input &amp; Turnstile Verification</strong><br />
+      <img src="docs/previews/sample-turnstile.jpg" alt="Sample Input and Cloudflare Turnstile Verified" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <strong>3. Split-Screen Source Audit &amp; Readiness Score</strong><br />
+      <img src="docs/previews/audit-review.png" alt="Split-Screen Audit Review and Readiness Score" />
+    </td>
+    <td width="50%" align="center">
+      <strong>4. Prioritized Client Questions Composer</strong><br />
+      <img src="docs/previews/client-questions.jpg" alt="Client Questions Composer with Friendly and Formal Preview" />
+    </td>
+  </tr>
+</table>
 
 ---
 
