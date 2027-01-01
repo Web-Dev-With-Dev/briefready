@@ -233,14 +233,14 @@ export default function HeroSection({
                   }
                 }}
                 placeholder="Paste a client message from WhatsApp, email, or Slack…"
-                className="no-scrollbar block h-36 w-full resize-none bg-transparent px-6 py-5 font-quote text-lg leading-[1.7] text-ink outline-none placeholder:font-sans placeholder:text-base placeholder:text-ink-soft sm:h-40"
+                className="no-scrollbar block h-36 w-full resize-none bg-transparent px-4 py-4 font-quote text-base leading-[1.7] text-ink outline-none placeholder:font-sans placeholder:text-sm placeholder:text-ink-soft sm:h-40 sm:px-6 sm:py-5 sm:text-lg sm:placeholder:text-base"
               />
 
               {message && (
                 <p
                   id="request-error"
                   role="alert"
-                  className="mx-6 mb-4 flex items-start gap-2 rounded-control bg-coral px-4 py-3 text-sm font-medium text-ink"
+                  className="mx-4 mb-4 flex items-start gap-2 rounded-control bg-coral px-3.5 py-3 text-sm font-medium text-ink sm:mx-6 sm:px-4"
                 >
                   <CircleAlert
                     size={16}
@@ -252,10 +252,10 @@ export default function HeroSection({
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line px-6 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4">
                 <p
                   id="counter"
-                  className="flex flex-wrap items-center gap-x-4 text-sm tabular-nums text-ink-soft"
+                  className="flex flex-wrap items-center gap-x-4 text-xs tabular-nums text-ink-soft sm:text-sm"
                 >
                   <span>
                     {words} {words === 1 ? "word" : "words"}
@@ -265,7 +265,7 @@ export default function HeroSection({
                   </span>
                 </p>
 
-                <div className="flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto">
+                <div className="flex w-full flex-wrap items-center justify-center gap-3 sm:w-auto sm:justify-end">
                   {turnstileSlot}
                   <PrimaryButton
                     type="submit"

@@ -92,7 +92,7 @@ export default function TurnstileWidget({
   return (
     <div
       ref={containerRef}
-      className="flex items-center justify-center"
+      className="flex max-w-full items-center justify-center overflow-hidden"
       aria-label="Bot verification check"
     />
   );

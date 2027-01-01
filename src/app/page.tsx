@@ -274,11 +274,11 @@ export default function Home() {
               </button>
               <button
                 onClick={() => clearDialog.current?.showModal()}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-control px-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-coral hover:text-ink"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-control px-2.5 text-xs font-semibold text-ink-soft transition-colors hover:bg-coral hover:text-ink sm:px-3 sm:text-sm"
                 aria-label="Clear Workspace"
               >
                 <Trash2 aria-hidden="true" size={16} />
-                <span>Clear<span className="max-[359px]:sr-only"> Workspace</span></span>
+                <span>Clear<span className="hidden sm:inline"> Workspace</span></span>
               </button>
             </div>
           </div>
@@ -542,7 +542,7 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
   const missingItems = items.filter((item) => item.status === "MISSING");
 
   return (
-    <main id="main" className="workspace mx-auto grid max-w-[1360px] items-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:h-[calc(100vh-65px)] lg:grid-cols-12 lg:gap-8 lg:overflow-hidden lg:py-6">
+    <main id="main" className="workspace mx-auto grid max-w-[1360px] items-start gap-5 px-3 py-4 sm:gap-6 sm:px-8 sm:py-8 lg:h-[calc(100vh-65px)] lg:grid-cols-12 lg:gap-8 lg:overflow-hidden lg:py-6">
       <h1 className="sr-only">Project brief workspace</h1>
       <div ref={source} className="no-scrollbar min-w-0 scroll-mt-20 space-y-4 lg:col-span-5 lg:h-full lg:overflow-y-auto lg:pr-1">
         <SourcePane originalText={originalText} items={items} activeItemId={active}
@@ -604,7 +604,7 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
                 setTab(next);
                 document.getElementById(`tab-${next}`)?.focus();
               }}
-              className="flex min-h-10 items-center justify-center gap-2 rounded-[8px] px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:text-ink aria-selected:bg-green aria-selected:text-white aria-selected:shadow-soft sm:text-sm">
+              className="flex min-h-10 items-center justify-center gap-1.5 rounded-[8px] px-1.5 py-2 text-center text-[11px] font-semibold leading-tight text-ink-soft transition-colors hover:text-ink aria-selected:bg-green aria-selected:text-white aria-selected:shadow-soft sm:gap-2 sm:px-3 sm:text-sm">
               <Icon aria-hidden="true" size={16} className="hidden shrink-0 sm:block" />
               {name}
             </button>
