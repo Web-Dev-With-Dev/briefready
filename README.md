@@ -38,7 +38,7 @@
 
 </div>
 
-> **Live Deployment:** *(paste your deployed Vercel URL here before final submission)*
+> **Live Deployment:** https://briefready-403.vercel.app/
 
 ---
 
