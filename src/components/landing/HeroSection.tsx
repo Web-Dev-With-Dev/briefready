@@ -117,8 +117,13 @@ export default function HeroSection({
           const xTo = gsap.quickTo(showcase, "x", { duration: 0.45, ease: "power2.out" });
           const yTo = gsap.quickTo(showcase, "y", { duration: 0.45, ease: "power2.out" });
 
+          let rect = section.getBoundingClientRect();
+          const updateRect = () => {
+            rect = section.getBoundingClientRect();
+          };
+
           const onMove = (e: MouseEvent) => {
-            const rect = section.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
             const nx = (e.clientX - rect.left) / rect.width - 0.5;
             const ny = (e.clientY - rect.top) / rect.height - 0.5;
             xTo(nx * 14);
@@ -130,11 +135,15 @@ export default function HeroSection({
             yTo(0);
           };
 
-          section.addEventListener("mousemove", onMove);
-          section.addEventListener("mouseleave", onLeave);
+          section.addEventListener("pointerenter", updateRect, { passive: true });
+          section.addEventListener("mousemove", onMove, { passive: true });
+          section.addEventListener("mouseleave", onLeave, { passive: true });
+          window.addEventListener("resize", updateRect, { passive: true });
           return () => {
+            section.removeEventListener("pointerenter", updateRect);
             section.removeEventListener("mousemove", onMove);
             section.removeEventListener("mouseleave", onLeave);
+            window.removeEventListener("resize", updateRect);
           };
         }
       );
@@ -177,8 +186,8 @@ export default function HeroSection({
           <div
             className="rounded-[30px] p-2 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-green"
             style={{
-              backgroundColor: "rgba(255, 255, 255, 0.54)",
-              backdropFilter: "blur(12px)",
+              backgroundColor: "rgba(255, 255, 255, 0.86)",
+              border: "1px solid rgba(255, 255, 255, 0.92)",
               boxShadow:
                 "0 2px 6px rgba(20, 35, 28, 0.08), 0 32px 72px -24px rgba(6, 66, 42, 0.34)",
             }}

@@ -63,28 +63,142 @@ export default function HeroDynamicBg() {
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
+    const isFinePointer = window.matchMedia("(pointer: fine)").matches;
 
     let width = 0;
     let height = 0;
     let rafId = 0;
     let time = 0;
+    let isVisible = true;
+    let lastFrameTime = 0;
+    const FRAME_INTERVAL = 1000 / 30; // Smooth ambient motion at 30fps without pegging GPU/CPU
 
     let targetPx = 0;
     let targetPy = 0;
     let px = 0;
     let py = 0;
 
+    // Offscreen static backdrop cache (rebuilt only on resize)
+    const staticCanvas = document.createElement("canvas");
+    const staticCtx = staticCanvas.getContext("2d");
+
+    // Cached wave gradients (rebuilt only on resize)
+    let topWaveGrad: CanvasGradient | null = null;
+    let topWaveGrad2: CanvasGradient | null = null;
+    let botWaveGrad: CanvasGradient | null = null;
+
+    function buildStaticLayer(dpr: number) {
+      if (!staticCtx || width === 0 || height === 0) return;
+
+      staticCanvas.width = Math.max(1, Math.floor(width * dpr));
+      staticCanvas.height = Math.max(1, Math.floor(height * dpr));
+      staticCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 1. Rich sunlit mint-emerald editorial base
+      const base = staticCtx.createLinearGradient(0, 0, width, height);
+      base.addColorStop(0, "#CEE7DE");
+      base.addColorStop(0.5, "#E6F2EE");
+      base.addColorStop(1, "#D6ECE4");
+      staticCtx.fillStyle = base;
+      staticCtx.fillRect(0, 0, width, height);
+
+      // 2. Sculptural sunlit corner blooms (subtle gold + emerald + leaf)
+      const topLeftGlow = staticCtx.createRadialGradient(
+        width * 0.1,
+        height * 0.08,
+        0,
+        width * 0.1,
+        height * 0.08,
+        Math.max(width, height) * 0.48
+      );
+      topLeftGlow.addColorStop(0, "rgba(255, 215, 106, 0.24)");
+      topLeftGlow.addColorStop(0.45, "rgba(191, 229, 196, 0.34)");
+      topLeftGlow.addColorStop(1, "rgba(225, 239, 235, 0)");
+      staticCtx.fillStyle = topLeftGlow;
+      staticCtx.fillRect(0, 0, width, height);
+
+      const topRightGlow = staticCtx.createRadialGradient(
+        width * 0.9,
+        height * 0.12,
+        0,
+        width * 0.9,
+        height * 0.12,
+        Math.max(width, height) * 0.46
+      );
+      topRightGlow.addColorStop(0, "rgba(11, 93, 59, 0.16)");
+      topRightGlow.addColorStop(0.5, "rgba(191, 229, 196, 0.28)");
+      topRightGlow.addColorStop(1, "rgba(225, 239, 235, 0)");
+      staticCtx.fillStyle = topRightGlow;
+      staticCtx.fillRect(0, 0, width, height);
+
+      // 3. Crisp architectural drafting arcs framing the center stage
+      staticCtx.save();
+      const centerX = width * 0.5;
+      const centerY = height * 0.46;
+      const radii = [
+        Math.min(width, height) * 0.42,
+        Math.min(width, height) * 0.58,
+        Math.min(width, height) * 0.76,
+      ];
+      radii.forEach((r, idx) => {
+        staticCtx.beginPath();
+        staticCtx.arc(centerX, centerY, r, 0, Math.PI * 2);
+        staticCtx.strokeStyle =
+          idx === 1 ? "rgba(11, 93, 59, 0.11)" : "rgba(6, 66, 42, 0.065)";
+        staticCtx.lineWidth = idx === 1 ? 1.25 : 1;
+        if (idx === 2) staticCtx.setLineDash([5, 9]);
+        else staticCtx.setLineDash([]);
+        staticCtx.stroke();
+      });
+      staticCtx.setLineDash([]);
+      staticCtx.restore();
+
+      // 4. Fine architectural dot matrix across the flanks (single batched path)
+      const gridStep = 40;
+      staticCtx.fillStyle = "rgba(6, 66, 42, 0.09)";
+      staticCtx.beginPath();
+      for (let gx = 20; gx < width; gx += gridStep) {
+        const edge = Math.abs(gx / width - 0.5) * 2;
+        if (edge < 0.28) continue;
+        for (let gy = 20; gy < height; gy += gridStep) {
+          staticCtx.moveTo(gx + 1.2, gy);
+          staticCtx.arc(gx, gy, 1.2, 0, Math.PI * 2);
+        }
+      }
+      staticCtx.fill();
+    }
+
     function resize() {
       if (!canvas) return;
       const parent = canvas.parentElement;
       if (!parent) return;
       const rect = parent.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap DPR at 1.25 for ambient background — sharp visually, ~2.5x fewer pixels
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       width = rect.width;
       height = rect.height;
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
-      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      topWaveGrad = ctx.createLinearGradient(0, 0, width, height * 0.32);
+      topWaveGrad.addColorStop(0, "rgba(11, 93, 59, 0.11)");
+      topWaveGrad.addColorStop(0.5, "rgba(191, 229, 196, 0.26)");
+      topWaveGrad.addColorStop(1, "rgba(11, 93, 59, 0.09)");
+
+      topWaveGrad2 = ctx.createLinearGradient(0, 0, width, height * 0.24);
+      topWaveGrad2.addColorStop(0, "rgba(255, 255, 255, 0.42)");
+      topWaveGrad2.addColorStop(0.6, "rgba(191, 229, 196, 0.2)");
+      topWaveGrad2.addColorStop(1, "rgba(255, 215, 106, 0.14)");
+
+      botWaveGrad = ctx.createLinearGradient(0, height * 0.7, width, height);
+      botWaveGrad.addColorStop(0, "rgba(191, 229, 196, 0.34)");
+      botWaveGrad.addColorStop(0.5, "rgba(11, 93, 59, 0.1)");
+      botWaveGrad.addColorStop(1, "rgba(255, 180, 160, 0.16)");
+
+      buildStaticLayer(dpr);
+      drawFrame(true);
     }
 
     function roundedRect(
@@ -113,7 +227,7 @@ export default function HeroDynamicBg() {
       toBottom: boolean
     ) {
       if (!ctx) return;
-      const steps = 64;
+      const steps = 28;
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
@@ -153,101 +267,26 @@ export default function HeroDynamicBg() {
       };
     }
 
-    function drawFrame() {
+    function drawFrame(force = false) {
       if (!ctx || width === 0 || height === 0) return;
 
-      px += (targetPx - px) * 0.055;
-      py += (targetPy - py) * 0.055;
+      if (!force) {
+        px += (targetPx - px) * 0.08;
+        py += (targetPy - py) * 0.08;
+      }
 
-      // 1. Rich sunlit mint-emerald editorial base
-      const base = ctx.createLinearGradient(0, 0, width, height);
-      base.addColorStop(0, "#CEE7DE");
-      base.addColorStop(0.5, "#E6F2EE");
-      base.addColorStop(1, "#D6ECE4");
-      ctx.fillStyle = base;
-      ctx.fillRect(0, 0, width, height);
+      // Blit pre-rendered static backdrop (base, radial glows, drafting arcs, dot grid)
+      ctx.drawImage(staticCanvas, 0, 0, width, height);
 
-      // 2. Sculptural sunlit corner blooms (subtle gold + emerald + leaf)
-      const topLeftGlow = ctx.createRadialGradient(
-        width * (0.1 + px * 0.04),
-        height * (0.08 + py * 0.04),
-        0,
-        width * 0.1,
-        height * 0.08,
-        Math.max(width, height) * 0.48
-      );
-      topLeftGlow.addColorStop(0, "rgba(255, 215, 106, 0.24)");
-      topLeftGlow.addColorStop(0.45, "rgba(191, 229, 196, 0.34)");
-      topLeftGlow.addColorStop(1, "rgba(225, 239, 235, 0)");
-      ctx.fillStyle = topLeftGlow;
-      ctx.fillRect(0, 0, width, height);
-
-      const topRightGlow = ctx.createRadialGradient(
-        width * (0.9 + px * 0.04),
-        height * (0.12 - py * 0.04),
-        0,
-        width * 0.9,
-        height * 0.12,
-        Math.max(width, height) * 0.46
-      );
-      topRightGlow.addColorStop(0, "rgba(11, 93, 59, 0.16)");
-      topRightGlow.addColorStop(0.5, "rgba(191, 229, 196, 0.28)");
-      topRightGlow.addColorStop(1, "rgba(225, 239, 235, 0)");
-      ctx.fillStyle = topRightGlow;
-      ctx.fillRect(0, 0, width, height);
-
-      // 3. Soft layered silk wave ribbons (top & bottom)
-      const topWaveGrad = ctx.createLinearGradient(0, 0, width, height * 0.32);
-      topWaveGrad.addColorStop(0, "rgba(11, 93, 59, 0.11)");
-      topWaveGrad.addColorStop(0.5, "rgba(191, 229, 196, 0.26)");
-      topWaveGrad.addColorStop(1, "rgba(11, 93, 59, 0.09)");
-      drawFilledWave(height * 0.11 + py * 10, 26, 2.0, 0.3, topWaveGrad, false);
-
-      const topWaveGrad2 = ctx.createLinearGradient(0, 0, width, height * 0.24);
-      topWaveGrad2.addColorStop(0, "rgba(255, 255, 255, 0.42)");
-      topWaveGrad2.addColorStop(0.6, "rgba(191, 229, 196, 0.2)");
-      topWaveGrad2.addColorStop(1, "rgba(255, 215, 106, 0.14)");
-      drawFilledWave(height * 0.075 - py * 8, 22, 1.5, 2.1, topWaveGrad2, false);
-
-      const botWaveGrad = ctx.createLinearGradient(0, height * 0.7, width, height);
-      botWaveGrad.addColorStop(0, "rgba(191, 229, 196, 0.34)");
-      botWaveGrad.addColorStop(0.5, "rgba(11, 93, 59, 0.1)");
-      botWaveGrad.addColorStop(1, "rgba(255, 180, 160, 0.16)");
-      drawFilledWave(height * 0.8 + py * 12, 30, 1.8, 1.4, botWaveGrad, true);
-
-      // 4. Crisp architectural drafting arcs framing the center stage
-      ctx.save();
-      const centerX = width * 0.5 + px * 8;
-      const centerY = height * 0.46 + py * 6;
-      const radii = [
-        Math.min(width, height) * 0.42,
-        Math.min(width, height) * 0.58,
-        Math.min(width, height) * 0.76,
-      ];
-      radii.forEach((r, idx) => {
-        ctx.beginPath();
-        ctx.arc(centerX, centerY, r, 0, Math.PI * 2);
-        ctx.strokeStyle =
-          idx === 1 ? "rgba(11, 93, 59, 0.11)" : "rgba(6, 66, 42, 0.065)";
-        ctx.lineWidth = idx === 1 ? 1.25 : 1;
-        if (idx === 2) ctx.setLineDash([5, 9]);
-        else ctx.setLineDash([]);
-        ctx.stroke();
-      });
-      ctx.setLineDash([]);
-      ctx.restore();
-
-      // 5. Fine architectural dot matrix across the flanks
-      const gridStep = 40;
-      ctx.fillStyle = "rgba(6, 66, 42, 0.09)";
-      for (let gx = 20; gx < width; gx += gridStep) {
-        const edge = Math.abs(gx / width - 0.5) * 2;
-        if (edge < 0.28) continue;
-        for (let gy = 20; gy < height; gy += gridStep) {
-          ctx.beginPath();
-          ctx.arc(gx + px * 4, gy + py * 3, 1.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      // Soft layered silk wave ribbons (top & bottom) using cached gradients
+      if (topWaveGrad) {
+        drawFilledWave(height * 0.11 + py * 10, 26, 2.0, 0.3, topWaveGrad, false);
+      }
+      if (topWaveGrad2) {
+        drawFilledWave(height * 0.075 - py * 8, 22, 1.5, 2.1, topWaveGrad2, false);
+      }
+      if (botWaveGrad) {
+        drawFilledWave(height * 0.8 + py * 12, 30, 1.8, 1.4, botWaveGrad, true);
       }
 
       // Show orbiting cards & sorting threads on tablet/desktop
@@ -353,9 +392,32 @@ export default function HeroDynamicBg() {
         }
       }
 
-      if (!prefersReduced) {
-        time += 0.015;
-        rafId = requestAnimationFrame(drawFrame);
+    }
+
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function tick(now: number) {
+      rafId = 0;
+      if (prefersReduced || document.hidden || !isVisible) return;
+
+      if (now - lastFrameTime >= FRAME_INTERVAL) {
+        const dt = lastFrameTime ? Math.min((now - lastFrameTime) / 1000, 0.1) : 1 / 30;
+        lastFrameTime = now;
+        time += dt * 0.9;
+        drawFrame();
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+      if (!prefersReduced && !document.hidden && isVisible && !rafId) {
+        lastFrameTime = 0;
+        rafId = requestAnimationFrame(tick);
       }
     }
 
@@ -365,27 +427,41 @@ export default function HeroDynamicBg() {
     };
 
     const onVisibility = () => {
-      if (document.hidden) {
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-      } else if (!prefersReduced && !rafId) {
-        rafId = requestAnimationFrame(drawFrame);
-      }
+      if (document.hidden) stopLoop();
+      else startLoop();
     };
 
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          isVisible = entry.isIntersecting;
+          if (isVisible) startLoop();
+          else stopLoop();
+        },
+        { threshold: 0 }
+      );
+      io.observe(canvas);
+    }
+
     resize();
-    drawFrame();
+    startLoop();
 
     window.addEventListener("resize", resize, { passive: true });
-    window.addEventListener("mousemove", onMouseMove, { passive: true });
+    if (isFinePointer) {
+      window.addEventListener("mousemove", onMouseMove, { passive: true });
+    }
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
+      stopLoop();
+      io?.disconnect();
       window.removeEventListener("resize", resize);
-      window.removeEventListener("mousemove", onMouseMove);
+      if (isFinePointer) {
+        window.removeEventListener("mousemove", onMouseMove);
+      }
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);

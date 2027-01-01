@@ -14,6 +14,8 @@ export default function ClosingBand({ onBackToRequest }: ClosingBandProps) {
         src="/images/footer-bg.jpg"
         alt=""
         aria-hidden="true"
+        loading="lazy"
+        decoding="async"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
       />
       <div
@@ -47,8 +49,7 @@ export default function ClosingBand({ onBackToRequest }: ClosingBandProps) {
         className="relative z-10 border-t"
         style={{
           borderColor: "rgba(255, 255, 255, 0.22)",
-          backgroundColor: "rgba(6, 66, 42, 0.45)",
-          backdropFilter: "blur(8px)",
+          backgroundColor: "rgba(6, 66, 42, 0.68)",
         }}
       >
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-6 px-4 py-8 text-sm text-white sm:px-6">

@@ -47,6 +47,8 @@ export default function HowItWorksSection() {
         src="/images/how-it-works-bg.jpg"
         alt=""
         aria-hidden="true"
+        loading="lazy"
+        decoding="async"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
       />
       <div

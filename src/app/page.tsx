@@ -281,7 +281,7 @@ export default function Home() {
           } ${scrolled ? "px-3 pt-3 sm:px-6" : "px-4 pt-3 sm:px-6 sm:pt-4"}`}
         >
           <div
-            className={`mx-auto flex max-w-[1280px] items-center justify-between gap-4 rounded-full transition-[height,padding,background-color,box-shadow,backdrop-filter] duration-300 ease-out ${
+            className={`mx-auto flex max-w-[1280px] items-center justify-between gap-4 rounded-full transition-[height,padding,background-color,box-shadow] duration-300 ease-out ${
               scrolled
                 ? "h-[60px] bg-white/90 px-4 shadow-composer backdrop-blur-md sm:px-5"
                 : "h-[68px] bg-transparent px-1 shadow-none sm:px-2"
