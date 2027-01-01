@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript" alt="TypeScript Strict" />
   <img src="https://img.shields.io/badge/Upstash_Redis-Rate_Limit_%26_Cache-00E9A3?style=flat-square&logo=redis" alt="Upstash Redis" />
   <img src="https://img.shields.io/badge/Cloudflare-Turnstile-F38020?style=flat-square&logo=cloudflare" alt="Cloudflare Turnstile" />
-  <img src="https://img.shields.io/badge/Vitest-12%2F12_Passed-059669?style=flat-square&logo=vitest" alt="Tests Passed" />
+  <img src="https://img.shields.io/badge/Vitest-15%2F15_Passed-059669?style=flat-square&logo=vitest" alt="Tests Passed" />
   <img src="https://img.shields.io/badge/Eval_Live-3%2F3_Passed-0D9488?style=flat-square" alt="Live Eval Passed" />
 </p>
 
@@ -208,7 +208,7 @@ All numbers below are directly observed from running the commands on `main`:
 
 ```bash
 npm run lint      # tsc --noEmit       -> 0 errors
-npm test          # vitest run         -> 12/12 passed (12ms)
+npm test          # vitest run         -> 15/15 passed (17ms)
 npm run eval      # scripts/eval.ts    -> 10 deterministic cases passed
 npm run eval:live # scripts/eval-live  -> 3/3 live LLM regression cases passed
 npm run test:e2e  # playwright test    -> paste -> highlight -> edit -> reply -> print PDF
@@ -291,7 +291,7 @@ briefready/
 ├── e2e/
 │   └── workflow.spec.ts               # Playwright E2E (paste -> highlight -> edit -> reply -> print)
 ├── tests/
-│   └── verifier.test.ts               # 12 Vitest unit tests
+│   └── verifier.test.ts               # 15 Vitest unit tests
 ├── scripts/
 │   ├── eval.ts                        # 10-case deterministic eval harness
 │   └── eval-live.ts                   # 3-case live LLM regression suite
