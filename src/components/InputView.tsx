@@ -116,7 +116,7 @@ export default function InputView({ initialText, samples, isLoading, error, onSu
               if ((event.ctrlKey || event.metaKey) && event.key === "Enter") event.currentTarget.form?.requestSubmit();
             }}
             placeholder="Paste a project request from an email, chat, or DM here…"
-            className="block min-h-40 w-full resize-y bg-transparent px-4 py-5 text-base leading-7 text-slate-800 outline-none placeholder:text-slate-500 focus-visible:outline-none sm:min-h-[clamp(10rem,25vh,14rem)] sm:px-6" />
+            className="no-scrollbar block h-40 w-full resize-none overflow-y-auto bg-transparent px-4 py-5 text-base leading-7 text-slate-800 outline-none placeholder:text-slate-500 focus-visible:outline-none sm:h-[clamp(10rem,25vh,14rem)] sm:px-6" />
           {message && (
             <p id="request-error" role="alert" className="mx-4 mb-3 flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">
               <CircleAlert aria-hidden="true" size={18} className="shrink-0" />{message}

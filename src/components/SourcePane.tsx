@@ -13,22 +13,17 @@ export interface SourcePaneProps {
 
 type Segment = { start: number; end: number; item?: RequirementItem };
 
-// Partition at quote boundaries. Selection takes precedence over a nested flag,
-// and an unclear span takes precedence over an overlapping confirmation.
 function segments(text: string, items: RequirementItem[], activeId: string | null) {
   const boundaries = new Set([0, text.length]);
   const spans = items.flatMap((item) => {
     const { startIndex: start, endIndex: end, exactQuote } = item;
-    if (
-      item.status === "MISSING" || !exactQuote || start === null || end === null ||
-      start < 0 || end > text.length || text.slice(start, end) !== exactQuote
-    ) return [];
+    if (item.status === "MISSING" || !exactQuote || start === null || end === null || start < 0 || end > text.length || text.slice(start, end) !== exactQuote) return [];
     boundaries.add(start);
     boundaries.add(end);
     const priority = item.id === activeId ? 2 : item.status === "UNCLEAR" ? 1 : 0;
     return [{ start, end, item, priority }];
   });
-  spans.sort((a, b) => b.priority - a.priority || (a.end - a.start) - (b.end - b.start));
+  spans.sort((a, b) => b.priority - a.priority || a.end - a.start - (b.end - b.start));
 
   const points = [...boundaries].sort((a, b) => a - b);
   const parts: Segment[] = [];
@@ -45,62 +40,59 @@ function segments(text: string, items: RequirementItem[], activeId: string | nul
 
 export default function SourcePane({ originalText, items, activeItemId, onSelectItem }: SourcePaneProps) {
   const parts = useMemo(() => segments(originalText, items, activeItemId), [originalText, items, activeItemId]);
-  const viewer = useRef<HTMLParagraphElement>(null);
-  const selected = useRef<HTMLSpanElement>(null);
+  const selectedRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const container = viewer.current;
-    const mark = selected.current;
-    if (!container || !mark) return;
-    const bounds = container.getBoundingClientRect();
-    const quote = mark.getBoundingClientRect();
-    if (quote.top < bounds.top || quote.bottom > bounds.bottom) {
-      container.scrollTop += quote.top - bounds.top - 24;
-    }
+    selectedRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [activeItemId]);
 
   return (
-    <section aria-labelledby="original-heading" className="rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
-        <h2 id="original-heading" className="flex items-center gap-2 font-semibold">
-          <FileText aria-hidden="true" size={18} className="text-blue-600" /> Original request
+    <section aria-labelledby="original-heading" className="rounded-3xl bg-[#F0F4F9] p-6 sm:p-7">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="original-heading" className="flex items-center gap-2 text-base font-semibold tracking-[-0.01em] text-[#1F1F1F]">
+          <FileText aria-hidden="true" size={18} className="text-[#0B57D0]" />
+          Original request
         </h2>
-        <span className="flex items-center gap-1.5 text-xs text-slate-500">
-          <LockKeyhole aria-hidden="true" size={13} /> Read only
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-[#5F6368]">
+          <LockKeyhole aria-hidden="true" size={12} />
+          Read only
         </span>
       </div>
-      <p ref={viewer} tabIndex={0} dir="auto" className="max-h-[40dvh] overflow-auto whitespace-pre-wrap p-5 leading-8 text-slate-800 lg:max-h-[calc(100dvh-13rem)]">
+      <p dir="auto" className="whitespace-pre-wrap break-words rounded-2xl bg-white p-5 text-[15.5px] leading-[1.85] text-[#1F1F1F] sm:p-6">
         {parts.map(({ start, end, item }) => {
           const text = originalText.slice(start, end);
           if (!item) return text;
           const active = item.id === activeItemId;
           const confirmed = item.status === "CONFIRMED";
           return (
-            <span key={start} role="button" tabIndex={0} aria-pressed={active}
-              ref={active ? selected : null}
+            <span
+              key={start}
+              role="button"
+              tabIndex={0}
+              aria-pressed={active}
+              ref={active ? selectedRef : null}
               aria-label={`${text} — ${confirmed ? "Verified" : "Vague"} — ${item.title}`}
-              title={item.title} onClick={() => onSelectItem(item.id)}
+              title={item.title}
+              onClick={() => onSelectItem(item.id)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
                   onSelectItem(item.id);
                 }
               }}
-              className={`box-decoration-clone cursor-pointer rounded-sm border-b-2 py-0.5 hover:ring-2 hover:ring-blue-300 ${confirmed
-                ? "border-emerald-600 bg-emerald-100" : "border-amber-600 bg-amber-100"
-              } ${active ? "ring-2 ring-blue-500" : ""}`}>
+              className={`box-decoration-clone cursor-pointer rounded-[3px] border-b-[1.5px] px-[2px] transition-colors hover:ring-2 hover:ring-[#D3E3FD] ${
+                confirmed ? "border-[#146C2E]/65 bg-[#E6F4EA]/75 hover:bg-[#CEEAD6]/70" : "border-[#B06000]/75 bg-[#FEF7E0] hover:bg-[#FDE293]/70"
+              } ${active ? "ring-2 ring-[#0B57D0] ring-offset-1 ring-offset-white" : ""}`}
+            >
               {text}
             </span>
           );
         })}
       </p>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 px-5 py-4 text-sm">
-        <span className="flex items-center gap-1.5 text-emerald-700">
-          <CheckCircle2 aria-hidden="true" size={16} /> Verified
-        </span>
-        <span className="flex items-center gap-1.5 text-amber-700">
-          <CircleHelp aria-hidden="true" size={16} /> Vague
-        </span>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-xs font-medium">
+        <span className="inline-flex items-center gap-1.5 text-[#146C2E]"><CheckCircle2 aria-hidden="true" size={14} />Verified quote</span>
+        <span className="inline-flex items-center gap-1.5 text-[#B06000]"><CircleHelp aria-hidden="true" size={14} />Vague wording</span>
+        <span className="text-[#5F6368]">Click any highlight to inspect</span>
       </div>
     </section>
   );

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   CircleAlert,
   GitCompareArrows,
   Info,
@@ -40,23 +41,23 @@ const LEVEL_CONFIG: Record<
   HIGH: {
     label: "High readiness",
     icon: ShieldCheck,
-    badgeClass: "bg-emerald-50 text-emerald-600 border-emerald-200",
-    barClass: "bg-emerald-600",
-    scoreClass: "text-emerald-600",
+    badgeClass: "bg-[#E6F4EA] text-[#146C2E]",
+    barClass: "bg-[#146C2E]",
+    scoreClass: "text-[#146C2E]",
   },
   MEDIUM: {
     label: "Medium readiness",
     icon: AlertTriangle,
-    badgeClass: "bg-amber-50 text-amber-600 border-amber-200",
-    barClass: "bg-amber-600",
-    scoreClass: "text-amber-600",
+    badgeClass: "bg-[#FEF7E0] text-[#B06000]",
+    barClass: "bg-[#D97706]",
+    scoreClass: "text-[#B06000]",
   },
   LOW: {
     label: "Low readiness",
     icon: ShieldAlert,
-    badgeClass: "bg-red-50 text-red-600 border-red-200",
-    barClass: "bg-red-600",
-    scoreClass: "text-red-600",
+    badgeClass: "bg-[#FCE8E6] text-[#B3261E]",
+    barClass: "bg-[#B3261E]",
+    scoreClass: "text-[#B3261E]",
   },
 };
 
@@ -69,7 +70,6 @@ function useAnimatedScore(target: number): number {
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
     if (prefersReduced || previousRef.current === clamped) {
       previousRef.current = clamped;
       setDisplay(clamped);
@@ -77,22 +77,16 @@ function useAnimatedScore(target: number): number {
     }
 
     const from = previousRef.current;
-    const durationMs = 560;
+    const durationMs = 520;
     const startTime = performance.now();
     let frameId = 0;
 
     const tick = (now: number) => {
       const elapsed = Math.min(1, (now - startTime) / durationMs);
-      // Cubic expo-out curve for crisp, natural deceleration
       const eased = 1 - Math.pow(1 - elapsed, 3);
-      const nextValue = Math.round(from + (clamped - from) * eased);
-      setDisplay(nextValue);
-
-      if (elapsed < 1) {
-        frameId = requestAnimationFrame(tick);
-      } else {
-        previousRef.current = clamped;
-      }
+      setDisplay(Math.round(from + (clamped - from) * eased));
+      if (elapsed < 1) frameId = requestAnimationFrame(tick);
+      else previousRef.current = clamped;
     };
 
     frameId = requestAnimationFrame(tick);
@@ -109,6 +103,7 @@ export default function ReadinessCard({
   notice,
 }: ReadinessCardProps) {
   const [mounted, setMounted] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const clampedScore = Math.max(0, Math.min(100, Math.round(readiness.score)));
   const animatedScore = useAnimatedScore(clampedScore);
   const levelMeta = LEVEL_CONFIG[readiness.level];
@@ -121,190 +116,104 @@ export default function ReadinessCard({
 
   const barScale = mounted ? clampedScore / 100 : 0;
 
-  const summaryItems = [
-    {
-      label: "Verified",
-      value: validationSummary.verifiedQuotes,
-      icon: CheckCircle2,
-      toneClass: "text-emerald-600",
-    },
-    {
-      label: "Downgraded",
-      value: validationSummary.downgradedQuotes,
-      icon: XCircle,
-      toneClass:
-        validationSummary.downgradedQuotes > 0
-          ? "text-red-600"
-          : "text-slate-500",
-    },
-    {
-      label: "Rule Flags",
-      value: validationSummary.vagueRulesFlagged,
-      icon: ScanSearch,
-      toneClass:
-        validationSummary.vagueRulesFlagged > 0
-          ? "text-amber-600"
-          : "text-slate-500",
-    },
-    {
-      label: "Hedged Demoted",
-      value: validationSummary.hedgedOrNegatedDemoted,
-      icon: ShieldOff,
-      toneClass:
-        validationSummary.hedgedOrNegatedDemoted > 0
-          ? "text-amber-600"
-          : "text-slate-500",
-    },
-    {
-      label: "Contradictions",
-      value: validationSummary.contradictionsFound,
-      icon: GitCompareArrows,
-      toneClass:
-        validationSummary.contradictionsFound > 0
-          ? "text-red-600"
-          : "text-slate-500",
-    },
+  const allChecks = [
+    { label: "Verified quotes", value: validationSummary.verifiedQuotes, icon: CheckCircle2, toneClass: "text-[#146C2E]" },
+    { label: "Downgraded", value: validationSummary.downgradedQuotes, icon: XCircle, toneClass: validationSummary.downgradedQuotes > 0 ? "text-[#B3261E]" : "text-[#5F6368]" },
+    { label: "Vague terms", value: validationSummary.vagueRulesFlagged, icon: ScanSearch, toneClass: validationSummary.vagueRulesFlagged > 0 ? "text-[#B06000]" : "text-[#5F6368]" },
+    { label: "Hedged demoted", value: validationSummary.hedgedOrNegatedDemoted, icon: ShieldOff, toneClass: validationSummary.hedgedOrNegatedDemoted > 0 ? "text-[#B06000]" : "text-[#5F6368]" },
+    { label: "Contradictions", value: validationSummary.contradictionsFound, icon: GitCompareArrows, toneClass: validationSummary.contradictionsFound > 0 ? "text-[#B3261E]" : "text-[#5F6368]" },
   ];
+
+  const activeChecks = allChecks.filter((item) => item.value > 0);
 
   return (
     <section
       aria-label="Scope readiness and verification summary"
-      className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-      style={{
-        opacity: 1,
-        transform: mounted ? "translateY(0)" : "translateY(6px)",
-      }}
+      className="overflow-hidden rounded-3xl border border-[#E1E3E1] bg-white transition-[opacity,transform] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      style={{ opacity: 1, transform: mounted ? "translateY(0)" : "translateY(4px)" }}
     >
-      {/* Fallback / verification mode notice banner */}
       {mode === "FALLBACK_RULES" ? (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 px-5 py-3 bg-amber-50 border-b border-amber-200 text-amber-700 text-xs leading-relaxed"
-        >
-          <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" aria-hidden="true" />
-          <div>
-            <span className="font-semibold text-amber-800">
-              Fallback rules mode
-            </span>
-            <p className="mt-0.5 text-amber-700">
-              {notice ||
-                "Running deterministic rule-based checks without an active LLM key. Every quote still passes strict span verification."}
-            </p>
-          </div>
+        <div role="status" className="flex items-start gap-2.5 border-b border-[#FDE293] bg-[#FEF7E0] px-6 py-3 text-xs leading-relaxed text-[#7C4700]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#B06000]" aria-hidden="true" />
+          <p><span className="font-semibold">Rule-only fallback mode.</span> {notice || "Running deterministic checks without a live AI response."}</p>
         </div>
-      ) : (
-        notice && (
-          <div
-            role="status"
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-50 border-b border-blue-200 text-blue-700 text-xs"
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0 text-blue-600" aria-hidden="true" />
-            <span>{notice}</span>
-          </div>
-        )
+      ) : notice && (
+        <div role="status" className="flex items-center gap-2 border-b border-[#D3E3FD] bg-[#E8F0FE] px-6 py-2.5 text-xs text-[#0B57D0]">
+          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{notice}</span>
+        </div>
       )}
 
-      {/* Primary readiness header & progress */}
-      <div className="p-5">
+      <div className="p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-base font-semibold text-slate-900 leading-tight">
-                Scope Readiness
-              </h2>
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${levelMeta.badgeClass}`}
-              >
-                <LevelIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <h2 className="text-lg font-semibold tracking-[-0.015em] text-[#1F1F1F]">Scope readiness</h2>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${levelMeta.badgeClass}`}>
+                <LevelIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {levelMeta.label}
               </span>
-              {mode === "LLM_VERIFIED" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-slate-50 text-teal-600 border border-slate-200">
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  AI verified
-                </span>
-              )}
             </div>
-            <p className="mt-1.5 text-sm text-slate-600 leading-snug">
-              {readiness.summary}
-            </p>
+            <p className="mt-1.5 text-sm leading-6 text-[#444746]">{readiness.summary}</p>
           </div>
-
-          <div
-            className="flex items-baseline gap-0.5 shrink-0 tabular-nums"
-            aria-label={`Scope readiness score ${clampedScore} percent`}
-          >
-            <span className={`text-3xl font-bold tracking-tight ${levelMeta.scoreClass}`}>
-              {animatedScore}
-            </span>
-            <span className="text-sm font-medium text-slate-500">%</span>
+          <div className="flex shrink-0 items-baseline gap-0.5 tabular-nums" aria-label={`Scope readiness score ${clampedScore} percent`}>
+            <span className={`text-4xl font-semibold leading-none tracking-[-0.03em] ${levelMeta.scoreClass}`}>{animatedScore}</span>
+            <span className="text-sm font-medium text-[#5F6368]">%</span>
           </div>
         </div>
 
-        {/* GPU-composited scaleX progress bar (no width layout animation) */}
-        <div
-          role="progressbar"
-          aria-valuenow={clampedScore}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Scope readiness progress"
-          className="mt-4 h-2 w-full rounded-full bg-slate-100 overflow-hidden"
-        >
-          <div
-            className={`h-full w-full rounded-full origin-left ${levelMeta.barClass} transition-transform duration-[680ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none`}
-            style={{ transform: `scaleX(${barScale})` }}
-          />
+        <div role="progressbar" aria-valuenow={clampedScore} aria-valuemin={0} aria-valuemax={100} aria-label="Scope readiness progress" className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-[#F0F4F9]">
+          <div className={`h-full w-full origin-left rounded-full ${levelMeta.barClass} transition-transform duration-[620ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none`} style={{ transform: `scaleX(${barScale})` }} />
         </div>
 
-        {/* Requirement counts — hairline dividers instead of nested cards */}
-        <div className="mt-4 grid grid-cols-3 divide-x divide-slate-200 border border-slate-200 rounded-lg bg-slate-50/70">
-          <div className="px-3 py-2.5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Confirmed
-            </span>
-            <span className="text-sm font-semibold text-slate-900 tabular-nums">
-              {readiness.confirmedCount}
-            </span>
+        <div className="mt-6 grid grid-cols-3 gap-4 border-t border-[#E1E3E1] pt-5">
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-[#146C2E]"><CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Confirmed</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1F1F1F]">{readiness.confirmedCount}</p>
           </div>
-          <div className="px-3 py-2.5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-600">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Unclear
-            </span>
-            <span className="text-sm font-semibold text-slate-900 tabular-nums">
-              {readiness.unclearCount}
-            </span>
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-[#B06000]"><AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Unclear</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1F1F1F]">{readiness.unclearCount}</p>
           </div>
-          <div className="px-3 py-2.5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600">
-              <CircleAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Missing
-            </span>
-            <span className="text-sm font-semibold text-slate-900 tabular-nums">
-              {readiness.missingCount}
-            </span>
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-[#B3261E]"><CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Missing</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1F1F1F]">{readiness.missingCount}</p>
           </div>
         </div>
       </div>
 
-      {/* Live deterministic validation summary bar */}
-      <div
-        aria-label="Live verification summary"
-        className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-x-5 gap-y-2"
-      >
-        {summaryItems.map(({ label, value, icon: Icon, toneClass }) => (
-          <div
-            key={label}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-600"
-          >
-            <Icon className={`w-3.5 h-3.5 shrink-0 ${toneClass}`} aria-hidden="true" />
-            <span>{label}</span>
-            <span className={`font-semibold tabular-nums ${toneClass}`}>
-              {value}
-            </span>
+      <div aria-label="Live verification summary" className="border-t border-[#E1E3E1] bg-[#F8FAFD] px-6 py-3 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#444746]">
+            {mode === "LLM_VERIFIED" && (
+              <span className="inline-flex items-center gap-1 font-medium text-[#0B57D0]">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                AI verified
+              </span>
+            )}
+            {activeChecks.map(({ label, value, toneClass }) => (
+              <span key={label} className="inline-flex items-center gap-1">
+                <span>{label}</span>
+                <span className={`font-semibold tabular-nums ${toneClass}`}>{value}</span>
+              </span>
+            ))}
           </div>
-        ))}
+          <button type="button" aria-expanded={showDetails} onClick={() => setShowDetails((prev) => !prev)} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#444746] transition-colors hover:bg-[#E9EEF3] hover:text-[#1F1F1F]">
+            Details
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showDetails ? "rotate-180" : ""}`} aria-hidden="true" />
+          </button>
+        </div>
+
+        {showDetails && (
+          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-[#E1E3E1] pt-3 sm:grid-cols-3">
+            {allChecks.map(({ label, value, icon: Icon, toneClass }) => (
+              <div key={label} className="flex items-center justify-between gap-2 text-xs text-[#444746]">
+                <dt className="inline-flex items-center gap-1.5"><Icon className={`h-3.5 w-3.5 shrink-0 ${toneClass}`} aria-hidden="true" />{label}</dt>
+                <dd className={`font-semibold tabular-nums ${toneClass}`}>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
     </section>
   );
