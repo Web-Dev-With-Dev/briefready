@@ -30,6 +30,19 @@
   html,
   body {
     overflow-x: clip;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
   body {
@@ -376,11 +389,9 @@
   }
 
   .printable-brief {
-    display: flex !important;
-    flex-direction: column !important;
+    display: block !important;
     width: 86% !important;
     max-width: 86% !important;
-    min-height: 279mm !important;
     margin: 0 auto !important;
     padding: 2mm 2mm 1mm 2mm !important;
     background: #ffffff !important;

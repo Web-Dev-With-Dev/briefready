@@ -60,8 +60,8 @@ function prepareAnalysis(data: BriefAnalysis, text: string): BriefAnalysis {
     if (item.status === "MISSING") return item;
     const { startIndex, endIndex, exactQuote } = item;
     if (startIndex === null || endIndex === null || !exactQuote ||
-        startIndex < 0 || endIndex > data.originalText.length ||
-        data.originalText.slice(startIndex, endIndex) !== exactQuote) {
+      startIndex < 0 || endIndex > data.originalText.length ||
+      data.originalText.slice(startIndex, endIndex) !== exactQuote) {
       throw new Error("A quote could not be matched to your request. Please retry the analysis.");
     }
     return { ...item, startIndex: startIndex + offset, endIndex: endIndex + offset };
@@ -102,7 +102,7 @@ function changeStatus(data: BriefAnalysis, id: string, status: ItemStatus): Brie
   const items = data.items.map((item) => item.id === id ? { ...item, status, userEdited: true } : item);
   const briefFields = data.briefFields.map((field): BriefField => {
     if (field.id !== categoryFields[target.category] || field.source === "USER_RESOLVED" ||
-        (field.source === "TBC" && field.value !== tbc)) return field;
+      (field.source === "TBC" && field.value !== tbc)) return field;
     const included = items.filter((item) =>
       item.status === "CONFIRMED" && categoryFields[item.category] === field.id
     );
@@ -167,8 +167,8 @@ export default function Home() {
       if (!raw) return;
       const { analysis, tone }: Draft = JSON.parse(raw);
       if (!analysis?.validationSummary || !Array.isArray(analysis.questions) ||
-          !Array.isArray(analysis.briefFields) || !Array.isArray(analysis.deliverables) ||
-          !Array.isArray(analysis.exclusions) || !Array.isArray(analysis.clarifications)) {
+        !Array.isArray(analysis.briefFields) || !Array.isArray(analysis.deliverables) ||
+        !Array.isArray(analysis.exclusions) || !Array.isArray(analysis.clarifications)) {
         throw new Error("Invalid draft");
       }
       setDraft({ analysis: prepareAnalysis(analysis, analysis.originalText), tone });
@@ -285,16 +285,14 @@ export default function Home() {
         </header>
       ) : (
         <header
-          className={`fixed inset-x-0 top-0 z-40 transition-transform duration-300 ease-out ${
-            headerHidden && !mobileMenuOpen ? "-translate-y-full" : "translate-y-0"
-          } ${scrolled ? "px-3 pt-3 sm:px-6" : "px-4 pt-3 sm:px-6 sm:pt-4"}`}
+          className={`fixed inset-x-0 top-0 z-40 transition-transform duration-300 ease-out ${headerHidden && !mobileMenuOpen ? "-translate-y-full" : "translate-y-0"
+            } ${scrolled ? "px-3 pt-3 sm:px-6" : "px-4 pt-3 sm:px-6 sm:pt-4"}`}
         >
           <div
-            className={`mx-auto flex max-w-[1280px] items-center justify-between gap-4 rounded-full transition-[height,padding,background-color,box-shadow] duration-300 ease-out ${
-              scrolled
-                ? "h-[60px] bg-white/95 px-4 shadow-composer sm:px-5"
-                : "h-[68px] bg-transparent px-1 shadow-none sm:px-2"
-            }`}
+            className={`mx-auto flex max-w-[1280px] items-center justify-between gap-4 rounded-full transition-[height,padding,background-color,box-shadow] duration-300 ease-out ${scrolled
+              ? "h-[60px] bg-white/95 px-4 shadow-composer sm:px-5"
+              : "h-[68px] bg-transparent px-1 shadow-none sm:px-2"
+              }`}
           >
             {/* Icon mark with smooth hover wordmark slide-out / slide-in (zero layout shift) */}
             <a
@@ -319,11 +317,10 @@ export default function Home() {
             {/* Centered modern segmented navigation pill */}
             <nav
               aria-label="Primary"
-              className={`hidden items-center gap-1 rounded-full p-1 transition-[background-color,box-shadow] duration-300 md:flex ${
-                scrolled
-                  ? "bg-canvas"
-                  : "bg-white/90 shadow-soft"
-              }`}
+              className={`hidden items-center gap-1 rounded-full p-1 transition-[background-color,box-shadow] duration-300 md:flex ${scrolled
+                ? "bg-canvas"
+                : "bg-white/90 shadow-soft"
+                }`}
             >
               <a
                 href="#how-it-works"
@@ -542,30 +539,12 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
     }));
   }
 
-  const blockerCount = questions.filter((q) => q.priority === "BLOCKER" && q.selected).length;
-  const openQuestionsCount = questions.filter((q) => q.selected).length;
-  const nextStep = blockerCount > 0
-    ? {
-        label: `${blockerCount} ${blockerCount === 1 ? "blocker" : "blockers"} open`,
-        action: "Review questions",
-        onClick: () => setTab(2),
-      }
-    : openQuestionsCount > 0
-    ? {
-        label: `${openQuestionsCount} ${openQuestionsCount === 1 ? "question" : "questions"} ready to send`,
-        action: "Review questions",
-        onClick: () => setTab(2),
-      }
-    : {
-        label: "All open items reviewed",
-        action: "Copy brief",
-        onClick: () => void copy(formatBriefMarkdown(analysis), "Brief"),
-      };
+  const missingItems = items.filter((item) => item.status === "MISSING");
 
   return (
-    <main id="main" className="workspace mx-auto grid max-w-[1360px] items-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:grid-cols-12 lg:gap-8">
+    <main id="main" className="workspace mx-auto grid max-w-[1360px] items-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:h-[calc(100vh-65px)] lg:grid-cols-12 lg:gap-8 lg:overflow-hidden lg:py-6">
       <h1 className="sr-only">Project brief workspace</h1>
-      <div ref={source} className="min-w-0 scroll-mt-20 space-y-4 lg:sticky lg:top-[84px] lg:col-span-5 lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:pr-1">
+      <div ref={source} className="no-scrollbar min-w-0 scroll-mt-20 space-y-4 lg:col-span-5 lg:h-full lg:overflow-y-auto lg:pr-1">
         <SourcePane originalText={originalText} items={items} activeItemId={active}
           onSelectItem={(id) => {
             setTab(0);
@@ -574,32 +553,52 @@ function Workspace({ draft: { analysis, tone }, update, setTone, notify }: Works
             if (all?.getAttribute("aria-selected") === "false") all.click();
           }} />
 
-        {/* Dynamic Next step card */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-deep px-5 py-4 text-white shadow-soft">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-mint">Next step</p>
-            <p className="text-sm font-bold text-white">{nextStep.label}</p>
+        {/* Missing items list */}
+        <div className="rounded-card border border-black/10 bg-transparent px-5 py-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-ink-soft">Missing items</p>
+            <span className="rounded-full bg-[#FCE8E6] px-2.5 py-0.5 text-[11px] font-semibold text-[#B3261E]">
+              {missingItems.length} missing
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={nextStep.onClick}
-            className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-control bg-white px-4 text-xs font-semibold text-deep transition-colors hover:bg-mint active:scale-[0.98]"
-          >
-            {nextStep.action}
-          </button>
+          {missingItems.length > 0 ? (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {missingItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(0);
+                    setActive(item.id);
+                    const all = audit.current?.querySelector<HTMLButtonElement>('[role="tablist"] button:first-child');
+                    if (all?.getAttribute("aria-selected") === "false") all.click();
+                  }}
+                  className="rounded-full border border-[#F9DEDC] bg-[#FCE8E6] px-2.5 py-1 text-xs font-semibold text-[#B3261E] transition-colors hover:bg-[#F9DEDC]"
+                >
+                  {item.title}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-1.5 text-sm font-medium text-ink-soft">
+              No missing items.
+            </p>
+          )}
         </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
+      <div className="no-scrollbar min-w-0 space-y-6 lg:col-span-7 lg:h-full lg:overflow-y-auto lg:pb-8 lg:pr-1">
         <ReadinessCard readiness={analysis.readiness} validationSummary={analysis.validationSummary}
           mode={analysis.mode} notice={analysis.notice} />
-        <div role="tablist" aria-label="Workspace" className="sticky top-2 z-10 grid grid-cols-3 gap-1 rounded-control bg-mint p-1.5 shadow-soft">
+        <div role="tablist" aria-label="Workspace" className="sticky top-0 z-10 grid grid-cols-3 gap-1 rounded-control bg-mint p-1.5 shadow-soft">
           {tabs.map(({ name, icon: Icon }, index) => (
             <button key={name} id={`tab-${index}`} role="tab" aria-selected={tab === index}
               tabIndex={tab === index ? 0 : -1} aria-controls={`panel-${index}`}
               onClick={() => setTab(index)}
               onKeyDown={(event) => {
-                const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length,
-                  Home: 0, End: tabs.length - 1 }[event.key];
+                const next = {
+                  ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                  Home: 0, End: tabs.length - 1
+                }[event.key];
                 if (next === undefined) return;
                 event.preventDefault();
                 setTab(next);

@@ -340,17 +340,6 @@ export default function AuditPanel({
                                 Not stated in request — shown as To be confirmed
                               </p>
                             )}
-                            {item.exactQuote && (
-                              <div className="mt-3">
-                                <button
-                                  type="button"
-                                  onClick={() => onSelectItem(item.id)}
-                                  className="inline-flex min-h-[36px] items-center rounded-control bg-mint px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-leaf"
-                                >
-                                  Show in message
-                                </button>
-                              </div>
-                            )}
                           </div>
                         )}
                       </div>

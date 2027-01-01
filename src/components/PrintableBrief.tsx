@@ -402,7 +402,7 @@ export default function PrintableBrief({ analysis }: PrintableBriefProps) {
       )}
 
       {/* Official Approval / Sign-off Block + Emerald Stamp + SHA-256 Digest */}
-      <footer className="mt-auto break-inside-avoid pt-3">
+      <footer className="mt-5 break-inside-avoid pt-3">
         <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-5 text-[7.4px] text-[#2B3B33]">
           <div>
             <div className="mb-2 h-6 border-b border-[#0B5D3B]" />

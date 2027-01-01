@@ -117,6 +117,11 @@ export default function QuestionComposer({
     return { subject: "Quick clarification questions", body: previewText };
   }, [tone, previewText]);
 
+  const mailtoHref = useMemo(() => {
+    if (tone !== "FORMAL" || !previewText || !formalParts) return undefined;
+    return `mailto:?subject=${encodeURIComponent(formalParts.subject)}&body=${encodeURIComponent(formalParts.body)}`;
+  }, [tone, previewText, formalParts]);
+
   const handleToggleReply = (questionId: string) => {
     if (submittingRef.current.has(questionId)) return;
     setReplyErrors((prev) => {
@@ -271,13 +276,13 @@ export default function QuestionComposer({
                       </div>
 
                       <textarea
-                        rows={2}
+                        rows={Math.min(5, Math.max(2, Math.ceil(q.question.length / 48)))}
                         value={q.question}
                         onChange={(event) =>
                           onEditQuestion(q.id, event.target.value)
                         }
                         aria-label={`Edit question for ${q.topic}`}
-                        className="w-full resize-y rounded-control border border-line bg-canvas px-3.5 py-2 text-sm leading-6 text-ink transition-colors focus:border-green focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green"
+                        className="no-scrollbar w-full resize-none rounded-xl border border-line/80 bg-canvas/70 px-3.5 py-2.5 text-sm leading-6 text-ink transition-colors focus:border-green focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green"
                       />
                       <p className="break-words text-xs leading-5 text-ink-soft">
                         Why ask: {q.reason}
@@ -345,7 +350,7 @@ export default function QuestionComposer({
                                 });
                             }}
                             placeholder='e.g. "Launch by January 20, max 2 revision rounds."'
-                            className="w-full resize-y rounded-control border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-green disabled:bg-canvas disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green"
+                            className="no-scrollbar w-full resize-none rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-green disabled:bg-canvas disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green"
                           />
                           {errorMessage && (
                             <p
@@ -384,13 +389,13 @@ export default function QuestionComposer({
 
       {/* Right column: live styled message preview */}
       <section className="overflow-hidden rounded-panel bg-white shadow-soft 2xl:sticky 2xl:top-[84px] 2xl:col-span-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <div className="flex flex-wrap items-center gap-1 rounded-control bg-mint p-1">
+        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+          <div className="inline-flex items-center gap-1 rounded-control bg-mint p-1">
             <button
               type="button"
               onClick={() => onToneChange("FRIENDLY")}
               aria-pressed={tone === "FRIENDLY"}
-              className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-[7px] px-2.5 py-1 text-xs font-semibold transition-colors ${
                 tone === "FRIENDLY"
                   ? "bg-green text-white shadow-soft"
                   : "text-ink-soft hover:text-ink"
@@ -406,7 +411,7 @@ export default function QuestionComposer({
               type="button"
               onClick={() => onToneChange("FORMAL")}
               aria-pressed={tone === "FORMAL"}
-              className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-[7px] px-2.5 py-1 text-xs font-semibold transition-colors ${
                 tone === "FORMAL"
                   ? "bg-green text-white shadow-soft"
                   : "text-ink-soft hover:text-ink"
@@ -420,7 +425,7 @@ export default function QuestionComposer({
             type="button"
             disabled={!previewText}
             onClick={handleCopy}
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-control bg-green px-4 text-xs font-semibold text-white transition-colors hover:bg-green-hover disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control bg-green px-3 text-xs font-semibold text-white transition-colors hover:bg-green-hover disabled:cursor-not-allowed disabled:opacity-45"
           >
             {copied ? (
               <>
@@ -430,13 +435,13 @@ export default function QuestionComposer({
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                Copy message
+                Copy
               </>
             )}
           </button>
         </div>
 
-        <div className="p-5">
+        <div className="p-4">
           {!previewText ? (
             <p className="text-sm text-ink-soft">
               Select at least one question to preview your message.
@@ -446,7 +451,7 @@ export default function QuestionComposer({
               <p className="text-[11px] font-semibold text-ink-soft">
                 Chat bubble preview
               </p>
-              <pre className="whitespace-pre-wrap break-words rounded-2xl rounded-tl-sm bg-leaf/65 p-5 font-sans text-sm leading-6 text-ink">
+              <pre className="whitespace-pre-wrap break-words rounded-2xl rounded-tl-sm border border-green/15 bg-mint/70 p-4 font-sans text-[13px] leading-6 text-ink">
                 {previewText}
               </pre>
             </div>
@@ -466,6 +471,17 @@ export default function QuestionComposer({
               <pre className="whitespace-pre-wrap break-words p-4 font-sans text-sm leading-6 text-ink">
                 {formalParts?.body}
               </pre>
+            </div>
+          )}
+          {mailtoHref && (
+            <div className="mt-4 border-t border-line pt-3">
+              <a
+                href={mailtoHref}
+                className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-control border border-line bg-canvas px-4 text-xs font-semibold text-ink transition-colors hover:border-green/40 hover:bg-mint"
+              >
+                <Mail className="h-3.5 w-3.5 text-green" aria-hidden="true" />
+                Send via Email App
+              </a>
             </div>
           )}
         </div>

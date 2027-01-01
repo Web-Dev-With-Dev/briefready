@@ -233,25 +233,8 @@ export default function HeroSection({
                   }
                 }}
                 placeholder="Paste a client message from WhatsApp, email, or Slack…"
-                className="block h-36 w-full resize-none bg-transparent px-6 py-5 font-quote text-lg leading-[1.7] text-ink outline-none placeholder:font-sans placeholder:text-base placeholder:text-ink-soft sm:h-40"
+                className="no-scrollbar block h-36 w-full resize-none bg-transparent px-6 py-5 font-quote text-lg leading-[1.7] text-ink outline-none placeholder:font-sans placeholder:text-base placeholder:text-ink-soft sm:h-40"
               />
-
-              {/* Live lexicon preview (explicitly labeled as quick preview, not verified) */}
-              {!isLoading && previewHits.length > 0 && (
-                <div className="mx-6 mb-4 flex flex-wrap items-center gap-2 rounded-control bg-canvas px-3.5 py-2.5">
-                  <span className="text-xs font-semibold text-ink-soft">
-                    Quick preview, press Analyze for the checked result:
-                  </span>
-                  {previewHits.map((quote) => (
-                    <span
-                      key={quote}
-                      className="rounded-slip bg-butter px-2 py-0.5 font-quote text-xs font-medium text-ink"
-                    >
-                      {quote}
-                    </span>
-                  ))}
-                </div>
-              )}
 
               {message && (
                 <p

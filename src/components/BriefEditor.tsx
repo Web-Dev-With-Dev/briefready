@@ -231,13 +231,30 @@ export default function BriefEditor({
                   <div className="min-w-0 space-y-2">
                     <textarea
                       id={`brief-field-${field.id}`}
-                      rows={isBlankTbc ? 1 : 2}
+                      rows={
+                        isBlankTbc
+                          ? 1
+                          : Math.min(
+                              6,
+                              Math.max(
+                                1,
+                                field.value
+                                  .split("\n")
+                                  .reduce(
+                                    (sum, line) =>
+                                      sum +
+                                      Math.max(1, Math.ceil(line.length / 56)),
+                                    0
+                                  )
+                              )
+                            )
+                      }
                       value={field.value}
                       onChange={(event) =>
                         onUpdateField(field.id, event.target.value)
                       }
                       placeholder="To be confirmed. Add answer."
-                      className={`w-full resize-y rounded-control px-3.5 py-2 text-sm leading-6 text-ink transition-colors focus:border-green focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green ${
+                      className={`no-scrollbar w-full resize-none rounded-control px-3.5 py-2 text-sm leading-6 text-ink transition-colors focus:border-green focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green ${
                         isBlankTbc
                           ? "border border-dashed border-ink/40 bg-coral/25 placeholder:text-ink-soft hover:bg-coral/40"
                           : "border border-transparent bg-canvas/60 hover:border-line hover:bg-canvas"

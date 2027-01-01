@@ -97,38 +97,39 @@ export function formatClientQuestions(
     const body = selected
       .map(
         (q, index) =>
-          `${index + 1}. ${collapseLines(q.topic)}: ${collapseLines(q.question)}`
+          `${index + 1}. ${collapseLines(q.topic)} — ${collapseLines(q.question)}`
       )
-      .join("\n");
+      .join("\n\n");
 
     return [
-      "Hey! Thanks for sharing the project details. Before I lock in the final scope and quote, could you quickly confirm these points?",
+      "Hi! Thanks for sharing the project details. Before I lock in the final scope and quote, could you quickly confirm a few points?",
       "",
       body,
       "",
-      "No rush on fancy wording — short replies are totally fine. Thanks!",
+      "Short replies are totally fine — thanks!",
     ].join("\n");
   }
 
   const body = selected
     .map(
       (q, index) =>
-        `${index + 1}. ${collapseLines(q.topic)}\n   ${collapseLines(q.question)}`
+        `${index + 1}. ${collapseLines(q.topic)}: ${collapseLines(q.question)}`
     )
     .join("\n\n");
 
   return [
-    "Subject: Quick clarification questions before finalizing your project brief",
+    "Subject: Clarification needed before finalizing your project scope & estimate",
     "",
     "Hello,",
     "",
-    "Thank you for sending over your project request. To make sure our scope, timeline, and estimate are accurate, please clarify the following items:",
+    "Thank you for sharing your project request. To ensure our scope, timeline, and estimate are completely aligned, could you please confirm the following items?",
     "",
     body,
     "",
-    "Once confirmed, I will update the project brief and share the finalized scope for sign-off.",
+    "Once confirmed, I will update the project brief and send the finalized scope for your sign-off.",
     "",
     "Best regards,",
+    "[Your Name]",
   ].join("\n");
 }
 
