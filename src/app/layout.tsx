@@ -33,7 +33,8 @@ export const metadata: Metadata = {
   description:
     "Review a client request against its original wording, edit the project brief, and copy the questions you still need answered.",
   icons: {
-    icon: "/logo.png",
+    icon: "/favicon.png",
+    apple: "/favicon.png",
   },
 };
 
