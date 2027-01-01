@@ -154,7 +154,15 @@ export default function Home() {
   const [toast, setToast] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
   const clearDialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     try {
@@ -231,8 +239,14 @@ export default function Home() {
 
   return (
     <>
-      <header className="border-b border-[var(--br-border)] bg-white">
-        <div className="mx-auto flex min-h-[84px] max-w-[1360px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
+      <header className="sticky top-0 z-40 px-4 pt-2 transition-all duration-300 sm:px-8">
+        <div
+          className={`mx-auto flex min-h-[52px] max-w-[1360px] flex-wrap items-center justify-between gap-3 rounded-full transition-all duration-300 ${
+            scrolled
+              ? "border border-black/10 bg-white/70 px-5 py-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.08)] backdrop-blur-md"
+              : "border border-transparent bg-transparent px-1 py-1.5"
+          }`}
+        >
           <a
             href="/"
             aria-label="BriefReady home"
@@ -241,31 +255,31 @@ export default function Home() {
             <img
               src="/logo.png"
               alt="BriefReady"
-              className="h-14 w-auto object-contain sm:h-16 md:h-[72px]"
+              className="h-9 w-auto object-contain sm:h-10"
             />
           </a>
           {draft ? (
             <div className="contents text-sm font-medium text-[var(--br-ink-secondary)] sm:flex sm:items-center sm:gap-4">
               <button role="switch" aria-checked={keep} onClick={() => keep ? forgetDraft() : setKeep(true)}
-                className="order-last flex min-h-10 w-full items-center gap-2 rounded-full px-3 hover:bg-[var(--br-surface-tonal)] sm:order-none sm:w-auto">
+                className="order-last flex min-h-8 w-full items-center gap-2 rounded-full px-3 hover:bg-[var(--br-surface-tonal)] sm:order-none sm:w-auto">
                 <span className={`flex h-5 w-9 rounded-full p-0.5 transition-colors ${keep ? "bg-[var(--br-primary)]" : "bg-[#9AA0A6]"}`}>
                   <span className={`size-4 rounded-full bg-white shadow transition-transform ${keep ? "translate-x-4" : ""}`} />
                 </span>
                 Keep draft on this device
               </button>
               <button onClick={() => clearDialog.current?.showModal()}
-                className="flex min-h-10 items-center gap-2 rounded-full border border-[var(--br-border)] px-4 hover:border-[var(--br-err-border)] hover:bg-[var(--br-err-bg)] hover:text-[var(--br-err-ink)]" aria-label="Clear Workspace">
+                className="flex min-h-8 items-center gap-2 rounded-full border border-[var(--br-border)] px-3.5 hover:border-[var(--br-err-border)] hover:bg-[var(--br-err-bg)] hover:text-[var(--br-err-ink)]" aria-label="Clear Workspace">
                 <Trash2 aria-hidden="true" size={16} />
                 <span>Clear<span className="max-[359px]:sr-only"> Workspace</span></span>
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2 sm:gap-5">
+            <div className="flex items-center gap-2 sm:gap-4">
               <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-                <a href="#features" className="rounded-full px-3.5 py-2 text-sm font-medium text-[var(--br-ink-secondary)] transition-colors hover:bg-[var(--br-surface-tonal)] hover:text-[var(--br-ink)]">
+                <a href="#features" className="rounded-full px-3 py-1.5 text-sm font-medium text-[var(--br-ink-secondary)] transition-colors hover:bg-[var(--br-surface-tonal)] hover:text-[var(--br-ink)]">
                   Features
                 </a>
-                <a href="#privacy" className="rounded-full px-3.5 py-2 text-sm font-medium text-[var(--br-ink-secondary)] transition-colors hover:bg-[var(--br-surface-tonal)] hover:text-[var(--br-ink)]">
+                <a href="#privacy" className="rounded-full px-3 py-1.5 text-sm font-medium text-[var(--br-ink-secondary)] transition-colors hover:bg-[var(--br-surface-tonal)] hover:text-[var(--br-ink)]">
                   Privacy
                 </a>
               </nav>
