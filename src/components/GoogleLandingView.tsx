@@ -145,13 +145,19 @@ export default function GoogleLandingView({ initialText, samples, isLoading, err
   }
 
   return (
-    <main ref={rootRef} id="main" className="landing relative isolate">
+    <main ref={rootRef} id="main" className="landing relative z-10 isolate">
       <div ref={progressRef} aria-hidden="true" className="scroll-progress-bar" />
 
       <section className="px-4 pb-16 pt-7 sm:px-6 sm:pt-10 lg:pb-24">
         <div className="mx-auto max-w-3xl text-center">
-          <h1 className="br-hero-in min-w-0 break-words text-balance text-[clamp(2.25rem,4.6vw,3.9rem)] font-semibold leading-[1.06] tracking-[-0.04em] text-[#1F1F1F]">
-            From client request to <span className="text-[#0B57D0]">clear brief.</span>
+          <h1 className="br-hero-in min-w-0 break-words text-balance text-[clamp(2.35rem,4.8vw,4.1rem)] font-bold leading-[1.05] tracking-[-0.035em] text-[#1F1F1F]">
+            From client request to{" "}
+            <span
+              style={{ fontFamily: "var(--font-serif-accent-stack)" }}
+              className="text-[1.15em] font-normal italic tracking-[-0.02em] text-[#0B57D0]"
+            >
+              clear brief.
+            </span>
           </h1>
           <p className="br-hero-in br-hero-delay-1 mx-auto mt-4 max-w-xl text-balance text-[15.5px] leading-7 text-[#444746] sm:text-lg">
             Paste one raw message to verify confirmed scope, spot missing details, and draft follow-up questions before you quote.
@@ -235,7 +241,7 @@ export default function GoogleLandingView({ initialText, samples, isLoading, err
         </form>
       </section>
 
-      <section id="how-it-works" className="border-y border-[#E1E3E1] bg-white px-4 py-20 sm:px-6 lg:py-24">
+      <section id="how-it-works" className="px-4 py-20 sm:px-6 lg:py-24">
         <div className="mx-auto max-w-6xl">
           <div className="reveal mb-12 max-w-2xl">
             <h2 className="text-[clamp(1.85rem,3.5vw,2.75rem)] font-semibold leading-[1.1] tracking-[-0.03em] text-[#1F1F1F]">BriefReady powers every step of scope clarity</h2>
