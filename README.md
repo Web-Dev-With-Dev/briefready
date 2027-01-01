@@ -20,14 +20,14 @@
 </p>
 
 <p>
-  <a href="#-product-preview">Preview</a> ·
-  <a href="#-the-problem">Problem</a> ·
-  <a href="#-core-differentiators">Features</a> ·
-  <a href="#-architecture--technical-workflow">Architecture</a> ·
-  <a href="#-verification--benchmarks">Benchmarks</a> ·
-  <a href="#-api-reference">API</a> ·
-  <a href="#-local-setup">Setup</a> ·
-  <a href="#-team--contributions">Team</a>
+  <a href="#product-preview">Preview</a> ·
+  <a href="#the-problem">Problem</a> ·
+  <a href="#core-differentiators-three-named-improvements">Features</a> ·
+  <a href="#architecture--technical-workflow">Architecture</a> ·
+  <a href="#verification--benchmarks">Benchmarks</a> ·
+  <a href="#api-reference">API</a> ·
+  <a href="#local-setup">Setup</a> ·
+  <a href="#team--contributions-403-forbidden">Team</a>
 </p>
 
 <p>
@@ -42,7 +42,7 @@
 
 ---
 
-## 🖥️ Product Preview
+## Product Preview
 
 <table>
   <tr>
@@ -69,7 +69,7 @@
 
 ---
 
-## 🎯 The Problem
+## The Problem
 
 Freelancers, small agencies, and student teams rarely start projects with a formal specification. Most begin with a single casual message:
 
@@ -87,7 +87,7 @@ BriefReady acts as an **epistemic clarity gate** between a raw message and kicko
 
 ---
 
-## 🆚 Why BriefReady Stands Out
+## Why BriefReady Stands Out
 
 Most existing tools optimize for **generating polished text fast** rather than **proving what is actually verified vs. guessed**.
 
@@ -100,7 +100,7 @@ Most existing tools optimize for **generating polished text fast** rather than *
 
 ---
 
-## ✨ Core Differentiators (Three Named Improvements)
+## Core Differentiators (Three Named Improvements)
 
 1. **Deterministic Exact-Quote, Span & Meaning Verification Engine** (`src/lib/verifier.ts`)
    - **3-pass span matcher** (exact → case-insensitive → whitespace-normalized mapped back to original indices) powers click-to-cite highlights.
@@ -120,7 +120,7 @@ Most existing tools optimize for **generating polished text fast** rather than *
 
 ---
 
-## 🏗️ Architecture & Technical Workflow
+## Architecture & Technical Workflow
 
 ```mermaid
 flowchart LR
@@ -202,7 +202,7 @@ sequenceDiagram
 
 ---
 
-## 📊 Verification & Benchmarks
+## Verification & Benchmarks
 
 All numbers below are directly observed from running the commands on `main`:
 
@@ -236,7 +236,7 @@ npm run build     # next build         -> clean production build
 
 ---
 
-## 🔌 API Reference
+## API Reference
 
 | Endpoint | Body (Zod-Validated) | Rate Limit | Response Headers | Success (`200`) / Errors |
 |---|---|---|---|---|
@@ -246,7 +246,7 @@ npm run build     # next build         -> clean production build
 
 ---
 
-## 📁 Repository Structure
+## Repository Structure
 
 ```text
 briefready/
@@ -303,7 +303,7 @@ briefready/
 
 ---
 
-## 💻 Local Setup
+## Local Setup
 
 ```bash
 git clone https://github.com/Web-Dev-With-Dev/briefready.git
@@ -350,7 +350,7 @@ LLM_MODEL=gemma-4-26b-a4b-it
 
 ---
 
-## 🔄 Progress Since Round 1 Plan
+## Progress Since Round 1 Plan
 
 | Area | Round 1 Plan | Final Round Implementation |
 |---|---|---|
@@ -364,7 +364,7 @@ LLM_MODEL=gemma-4-26b-a4b-it
 
 ---
 
-## 👥 Team & Contributions (`403 Forbidden`)
+## Team & Contributions (`403 Forbidden`)
 
 | Member | Role | Branch / PR | Key Owned Files |
 |---|---|---|---|
@@ -375,7 +375,7 @@ LLM_MODEL=gemma-4-26b-a4b-it
 
 ---
 
-## 🔒 Privacy, Security, Limitations & Disclosures
+## Privacy, Security, Limitations & Disclosures
 
 - **Privacy:** Zero server-side database and zero logging of raw client messages. Device persistence (`localStorage`) is opt-in (OFF by default) and wiped by **Clear Workspace**. API responses include `Cache-Control: no-store`.
 - **Security:** Server-only API keys, untrusted-data prompt delimiters, strict Zod validation, CSP + `nosniff` + `DENY` headers, Cloudflare Turnstile verification, and PII-redacted telemetry.
